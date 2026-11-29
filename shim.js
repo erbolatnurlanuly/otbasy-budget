@@ -57,6 +57,8 @@
           onSnapshot(cb) { listen(k, () => cb(docSnap(k, id))) },
           async set(data) {
             data = JSON.parse(JSON.stringify(data));
+            // Жаңа шығын/кіріс: кім қосқанын белгілейміз (айлық есеп үшін)
+            if (!priv && (coll === "expenses" || coll === "inflow") && !data.by && !map(k).has(id)) data.by = UID;
             map(k).set(id, data); emit(k);
             try {
               await call(priv
@@ -132,7 +134,7 @@
   }
 
   /* Жаңа нұсқа шықса, бетті өзі жаңартады (телефондағы ескі кэшке қарамастан). */
-  const APP_V = 7;
+  const APP_V = 8;
   let lastCheck = 0;
   async function checkVersion() {
     if (Date.now() - lastCheck < 60000) return; lastCheck = Date.now();
@@ -273,6 +275,10 @@
       <div class="mu" style="font-size:12px;margin:4px 0 8px">Excel, Numbers немесе Google Sheets-те ашылады.</div>
       <div class="mu" style="font-size:12px">${note}</div></div>`;
   }
+
+  // Отбасы мүшесінің аты (есеп пен «Өзгерту» үшін)
+  window.MEMBER_NAME = id => { const m = MEMBERS.find(x => x.user_id === id); return m ? (m.display_name || "—") : "—" };
+  window.MEMBER_LIST = () => MEMBERS.map(m => ({ id: m.user_id, name: m.display_name || "—", me: m.user_id === UID }));
 
   // Ортақ коллекцияны {кілт: дерек} түрінде оқу (quickadd.js дүкен жадысы үшін)
   window.FDB_STORE = coll => { const o = {}; map(K(false, coll)).forEach((d, id) => { o[(d && d.k) || id] = d }); return o };

@@ -53,13 +53,14 @@ function home(){
   <div class="row sp it"><span>Несие/бөліп төлеу (айына)</span><b>${fmt(mon)}</b></div>
   <div class="row sp it"><span>Қалады</span><b class="${inc-bill-mon<0?"neg":"pos"}">${fmt(inc-bill-mon)}</b></div>
   <div class="row sp it"><span>Жалпы қарыз қалдығы</span><b class="${owe?"neg":"pos"}">${fmt(owe)}</b></div></div>
+  <button class="g" style="width:100%;margin-bottom:12px;padding:12px" onclick="S.tab='bud';S.sub.bud='rep';render();scrollTo(0,0)">📊 Айлық есепті ашу ›</button>
   <div class="card"><b>Жақын түсетін ақша</b>${up}</div>
   <div class="card"><b>Табыс көздері</b>${S.income.map(x=>{const pl=x.plan||[],d=pl.filter(p=>p.done===curM()).length;return `<div class="row sp it" style="cursor:pointer" onclick="S.incOpen='${x.id}';render();scrollTo(0,0)"><span>${x.day}-і · ${esc(x.name)} <span class="mu">›</span>${pl.length?` <span class="mu">✓${d}/${pl.length}</span>`:""}</span><span>${fmt(x.amt)} <button class="x" onclick="event.stopPropagation();del('income','${x.id}')">✕</button></span></div>`}).join("")}
   <div class="row" style="margin-top:8px"><input id="in" placeholder="Атауы"><input id="ia" type="number" inputmode="numeric" placeholder="Сома"><input id="id" type="number" inputmode="numeric" placeholder="Күні" style="max-width:80px"></div><button style="margin-top:8px;width:100%" onclick="addInc()">Табыс қосу</button></div>
   <div class="card"><b>Тұрақты шығындар</b>${S.bills.map(b=>`<div class="row sp it"><span>${esc(b.name)}</span><span>${fmt(b.amt)} <button class="x" onclick="del('bills','${b.id}')">✕</button></span></div>`).join("")}
   <div class="row" style="margin-top:8px"><input id="bn" placeholder="Атауы"><input id="ba" type="number" inputmode="numeric" placeholder="Сома"></div><button style="margin-top:8px;width:100%" onclick="addBill()">Шығын қосу</button></div>`;
 }
-function bud(){const s=S.sub.bud;return `<h1>Бюджет</h1>`+pills("bud",[["exp","Шығындар"],["lim","Лимиттер"],["fund","Қор"],["cats","Санаттар"]])+(s==="exp"?exp():s==="lim"?lim():s==="cats"?catsV():fun())}
+function bud(){const s=S.sub.bud;return `<h1>Бюджет</h1>`+pills("bud",[["exp","Шығындар"],["rep","📊 Есеп"],["lim","Лимиттер"],["fund","Қор"],["cats","Санаттар"]])+(s==="exp"?exp():s==="rep"?(window.REPORT?REPORT():""):s==="lim"?lim():s==="cats"?catsV():fun())}
 function hm(t){const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 const fdm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+" "+hm(t)};
 function editBox(x){const k=x.k,id=x.id;
@@ -202,17 +203,30 @@ async function scan(inp){const f=inp.files&&inp.files[0];inp.value="";if(!f)retu
       else{const id=nid(),o={id,name:nm,qty:qt,price:pr,cat:guessCat(nm),done:true,day:today(),t:Date.now()},d=Object.assign({},o);delete d.id;ops.push(db.collection("shop").doc(id).set(d),syncExp(o))}}
     await Promise.all(ops);stat("Қосылды: "+n+" тауар. Бағасын тексеріп ал.");render();
   }catch(e){const c=e&&e.code;stat(c==="not_granted"?"Рұқсат берілмеді.":c==="rate_limited"?"Біраздан соң қайталап көр.":c==="invalid_json"?"Чекті оқи алмады, қайта түсір.":"Қате: "+((e&&e.message)||c||e))}}
+/* «Өзгерту»: әр сақталған жазба тізімге төменнен қосылады, жазатын жер тазарады */
+const noteItems=()=>S.notes.filter(x=>(x.text||"").trim()).sort((a,b)=>(a.t||0)-(b.t||0));
 function note(){
-  const t=(S.notes.find(x=>x.id==="main")||{}).text||"";
-  return `<h1>Не өзгерту керек</h1><p class="mu">Жазғаның сақталады. Көшіру батырмасы бәрін алады.</p>
-  <div class="card"><textarea id="nt" placeholder="Мысалы: Тізімде бағасы шықсын…" onchange="saveNote()">${esc(t)}</textarea>
-  <div class="row" style="margin-top:8px"><button style="flex:1" onclick="copyNote()">📋 Көшіру</button><button class="g" style="flex:1" onclick="saveNote()">Сақтау</button></div>
-  <div id="ncs" class="mu" style="margin-top:6px"></div></div>`;
+  const items=noteItems(),open=items.filter(x=>!x.done).length;
+  const who=x=>x.by&&window.MEMBER_NAME?esc(MEMBER_NAME(x.by))+" · ":"";
+  return `<h1>Не өзгерту керек</h1><p class="mu">Жаз да «Сақтау» бас — жазба төмендегі тізімге түседі, сосын келесісін жаза бересің.</p>
+  <div class="card"><textarea id="nt" placeholder="Мысалы: Тізімде бағасы шықсын…" oninput="S.ndraft=this.value">${esc(S.ndraft||"")}</textarea>
+  <button style="width:100%;margin-top:8px" onclick="saveNote()">Сақтау</button></div>
+  <div class="card"><div class="row sp"><b>Жазылғандар</b><span class="mu">${items.length?`${open} орындалмаған · барлығы ${items.length}`:""}</span></div>`+
+  (items.length?items.map((x,i)=>`<div class="it"><div class="row" style="gap:8px;align-items:flex-start">
+    <input type="checkbox" title="Орындалды" style="width:22px;height:22px;flex:none;margin-top:2px" ${x.done?"checked":""} onchange="noteDone('${x.id}',this.checked)">
+    <div style="flex:1;min-width:0"><div class="${x.done?"done":""}" style="white-space:pre-wrap;overflow-wrap:anywhere"><b class="mu">${i+1}.</b> ${esc(x.text)}</div>
+    <div class="mu" style="font-size:12px;margin-top:2px">${who(x)}${x.t?fdm(x.t):""}${x.done?" · ✓ орындалды":""}</div></div>
+    <button class="x" onclick="noteDel('${x.id}')">✕</button></div></div>`).join("")+
+    `<button class="g" style="width:100%;margin-top:10px" onclick="copyNote()">📋 Бәрін көшіру</button>`:'<span class="mu">Әзірге жазба жоқ.</span>')+
+  `<div id="ncs" class="mu" style="margin-top:6px"></div></div>`;
 }
-function saveNote(){const e=$("#nt");if(!e)return;w(db.collection("notes").doc("main").set({text:e.value,t:Date.now()}))}
-async function copyNote(){const e=$("#nt");if(!e)return;const s=$("#ncs");let ok=false;
-  try{await navigator.clipboard.writeText(e.value);ok=true}catch(_){try{e.focus();e.select();ok=document.execCommand("copy")}catch(__){}}
-  if(s)s.textContent=ok?"Көшірілді ✓":"Көшіру болмады: мәтінді ұзақ басып, «Көшіру» таңда."}
+function saveNote(){const e=$("#nt"),v=((e&&e.value)||"").trim();if(!v)return;S.ndraft="";if(e)e.value="";
+  w(db.collection("notes").doc("n"+nid()).set({text:v,t:Date.now(),by:uid}))}
+const noteDone=(id,v)=>w(db.collection("notes").doc(id).update({done:!!v}));
+function noteDel(id){if(confirm("Бұл жазбаны өшіру керек пе?"))w(db.collection("notes").doc(id).delete())}
+async function copyNote(){const s=$("#ncs"),txt=noteItems().map((x,i)=>(i+1)+". "+(x.done?"[✓] ":"")+x.text.trim()).join("\n\n");let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(_){try{const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();ok=document.execCommand("copy");t.remove()}catch(__){}}
+  if(s)s.textContent=ok?"Көшірілді ✓":"Көшіру болмады."}
 const gnext=g=>{const d=new Date(g.date+"T00:00:00");if(!g.yearly)return d;const n=new Date(),t=new Date(n.getFullYear(),n.getMonth(),n.getDate());let x=new Date(t.getFullYear(),d.getMonth(),d.getDate());if(x<t)x=new Date(t.getFullYear()+1,d.getMonth(),d.getDate());return x};
 const gleft=d=>{const n=new Date();return Math.round((d-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
 const gcol=()=>db.collection("data/users/"+uid);

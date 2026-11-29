@@ -1,0 +1,118 @@
+/* 📊 Айлық есеп: Бюджет → Есеп.
+   app.js-тегі S, CATS, COL, fmt, esc, cat, render жаһандық атауларын қолданады. */
+(function () {
+  const MONTHS = ["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"];
+  const SHORT = ["Қаң", "Ақп", "Нау", "Сәу", "Мам", "Мау", "Шіл", "Там", "Қыр", "Қаз", "Қар", "Жел"];
+
+  function monthOf(offset) {
+    const n = new Date(), d = new Date(n.getFullYear(), n.getMonth() + offset, 1);
+    return { y: d.getFullYear(), m: d.getMonth(), start: d.getTime(), end: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() };
+  }
+  const inM = (t, M) => t >= M.start && t < M.end;
+  const sum = (a, f) => a.reduce((s, x) => s + (f ? f(x) : x), 0);
+  const pct = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+
+  function change(cur, prev, lowerIsGood) {
+    if (!prev && !cur) return "";
+    if (!prev) return `<span class="mu">жаңа</span>`;
+    const p = pct(cur, prev);
+    if (p === 0) return `<span class="mu">өзгеріссіз</span>`;
+    const up = p > 0, good = lowerIsGood ? !up : up;
+    return `<span class="${good ? "pos" : "neg"}">${up ? "▲" : "▼"} ${Math.abs(p)}%</span>`;
+  }
+
+  function data(M) {
+    const exp = S.exp.filter(x => inM(x.t, M)), inf = S.inf.filter(x => inM(x.t, M));
+    const byCat = CATS.map((c, i) => sum(exp.filter(x => x.cat === i), x => x.amt || 0));
+    return { exp, inf, byCat, out: sum(exp, x => x.amt || 0), inn: sum(inf, x => x.amt || 0) };
+  }
+
+  window.REPORT = function () {
+    const off = S.rm || 0, M = monthOf(off), P = monthOf(off - 1), cur = data(M), prev = data(P);
+    const now = Date.now(), dim = new Date(M.y, M.m + 1, 0).getDate();
+    const daysPassed = off === 0 ? new Date().getDate() : dim;
+    const planned = sum(S.income, x => x.amt || 0);
+    const diff = cur.inn - cur.out;
+
+    // Күндер
+    const perDay = {};
+    cur.exp.forEach(x => { const d = new Date(x.t).getDate(); perDay[d] = (perDay[d] || 0) + (x.amt || 0) });
+    const topDay = Object.entries(perDay).sort((a, b) => b[1] - a[1])[0];
+
+    // Санаттар
+    const lim = i => (S.lim.find(x => x.id === "c" + i) || {}).amt || 0;
+    const cats = CATS.map((c, i) => ({ i, c, v: cur.byCat[i], pv: prev.byCat[i] || 0, l: lim(i) })).filter(x => x.v > 0 || x.pv > 0).sort((a, b) => b.v - a.v);
+    const maxCat = Math.max(1, ...cats.map(x => x.v));
+
+    // Орындар (атауы бойынша)
+    const places = {};
+    cur.exp.forEach(x => {
+      const n = String(x.note || "").trim(); if (!n) return;
+      const k = n.toLowerCase();
+      (places[k] = places[k] || { n, v: 0, c: 0 }); places[k].v += x.amt || 0; places[k].c++;
+    });
+    const topPlaces = Object.values(places).sort((a, b) => b.v - a.v).slice(0, 7);
+
+    // Кім қосты
+    const who = {};
+    cur.exp.forEach(x => { if (!x.by) return; (who[x.by] = who[x.by] || { v: 0, c: 0 }); who[x.by].v += x.amt || 0; who[x.by].c++ });
+    const whoList = Object.entries(who).map(([id, o]) => ({ name: window.MEMBER_NAME ? MEMBER_NAME(id) : "—", ...o })).sort((a, b) => b.v - a.v);
+
+    // 6 ай
+    const trend = [];
+    for (let k = 5; k >= 0; k--) { const T = monthOf(off - k), d = data(T); trend.push({ T, out: d.out, inn: d.inn }) }
+    const tMax = Math.max(1, ...trend.map(x => Math.max(x.out, x.inn)));
+
+    // Қорытынды ойлар
+    const tips = [];
+    if (cats[0] && cur.out) tips.push(`Ең көп ақша <b>${cats[0].c[0]} ${esc(cats[0].c[1])}</b> санатына кетті: ${fmt(cats[0].v)} (${Math.round(cats[0].v / cur.out * 100)}%).`);
+    const grew = cats.filter(x => x.pv > 0 && x.v > x.pv).sort((a, b) => (b.v - b.pv) - (a.v - a.pv))[0];
+    if (grew) tips.push(`<b>${grew.c[0]} ${esc(grew.c[1])}</b> өткен айдан ${fmt(grew.v - grew.pv)} көп.`);
+    const over = cats.filter(x => x.l && x.v > x.l);
+    if (over.length) tips.push(`Лимиттен асқан: ${over.map(x => `${x.c[0]} ${esc(x.c[1])} (+${fmt(x.v - x.l)})`).join(", ")}.`);
+    if (off === 0 && cur.out && daysPassed < dim) tips.push(`Осы қарқынмен ай соңына дейін шамамен <b>${fmt(cur.out / daysPassed * dim)}</b> жұмсалады.`);
+    if (planned && cur.out) tips.push(`Жоспарланған табыстың (${fmt(planned)}) <b>${Math.round(cur.out / planned * 100)}%</b>-ы жұмсалды.`);
+
+    return `<div class="row sp card" style="padding:8px">
+        <button class="g" onclick="S.rm=(S.rm||0)-1;render()">‹</button>
+        <b style="font-size:18px">${MONTHS[M.m]} ${M.y}</b>
+        <button class="g" ${off >= 0 ? "disabled" : ""} onclick="S.rm=Math.min(0,(S.rm||0)+1);render()">›</button></div>
+
+      <div class="card">
+        <div class="mu">Жұмсалды</div><div class="big">${fmt(cur.out)}</div>
+        <div class="mu" style="margin-top:2px">Өткен аймен (${MONTHS[P.m]}): ${change(cur.out, prev.out, true)} ${prev.out ? `<span class="mu">· ${fmt(prev.out)}</span>` : ""}</div>
+        <div class="row sp it" style="margin-top:6px"><span>Түскен кіріс (жазылған)</span><b class="pos">+${fmt(cur.inn)}</b></div>
+        <div class="row sp it"><span>Айырма</span><b class="${diff < 0 ? "neg" : "pos"}">${fmt(diff)}</b></div>
+        <div class="row sp it"><span>Күніне орташа</span><b>${fmt(cur.out / Math.max(1, daysPassed))}</b></div>
+        <div class="row sp it"><span>Операция саны</span><b>${cur.exp.length}</b></div>
+        ${topDay ? `<div class="row sp it"><span>Ең көп жұмсалған күн</span><b>${String(topDay[0]).padStart(2, "0")}.${String(M.m + 1).padStart(2, "0")} · ${fmt(topDay[1])}</b></div>` : ""}
+      </div>
+
+      ${tips.length ? `<div class="card"><b>💡 Қысқаша</b>${tips.map(t => `<div class="it" style="font-size:15px">${t}</div>`).join("")}</div>` : ""}
+
+      <div class="card"><b>Санаттар бойынша</b>
+        ${cats.length ? cats.map(x => `<div class="it">
+          <div class="row sp"><span>${x.c[0]} ${esc(x.c[1])} <span class="mu" style="font-size:12px">${cur.out ? Math.round(x.v / cur.out * 100) : 0}%</span></span><b>${fmt(x.v)}</b></div>
+          <div class="bar" style="margin:6px 0 4px"><i style="width:${x.v / maxCat * 100}%;background:${x.l && x.v > x.l ? "var(--rd)" : COL[x.i % COL.length]}"></i></div>
+          <div class="row sp mu" style="font-size:12px"><span>${x.l ? `Лимит ${fmt(x.l)} · ${Math.round(x.v / x.l * 100)}%` : ""}</span><span>${change(x.v, x.pv, true)}${x.pv ? ` · бұрын ${fmt(x.pv)}` : ""}</span></div></div>`).join("")
+          : '<div class="mu" style="margin-top:6px">Бұл айда шығын жазылмаған.</div>'}
+      </div>
+
+      ${topPlaces.length ? `<div class="card"><b>Ең көп ақша кеткен орындар</b>${topPlaces.map((p, i) => `<div class="row sp it"><span style="min-width:0;overflow-wrap:anywhere"><span class="mu">${i + 1}.</span> ${esc(p.n)} <span class="mu" style="font-size:12px">×${p.c}</span></span><b style="white-space:nowrap">${fmt(p.v)}</b></div>`).join("")}</div>` : ""}
+
+      ${whoList.length ? `<div class="card"><b>Кім жазды</b>${whoList.map(w => `<div class="row sp it"><span>👤 ${esc(w.name)} <span class="mu" style="font-size:12px">${w.c} жазба</span></span><b>${fmt(w.v)}</b></div>`).join("")}<div class="mu" style="font-size:12px;margin-top:4px">29 қарашадан бастап жазылғандар ғана есептеледі.</div></div>` : ""}
+
+      <div class="card"><b>Соңғы 6 ай</b>
+        <div style="display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:12px">
+          ${trend.map((t, k) => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;cursor:pointer" onclick="S.rm=${off - 5 + k};render()">
+            <div style="font-size:10px;color:var(--mu);margin-bottom:2px">${t.out ? Math.round(t.out / 1000) + "k" : ""}</div>
+            <div style="display:flex;gap:2px;align-items:flex-end;height:110px;width:100%;justify-content:center">
+              <i style="display:block;width:45%;height:${t.out / tMax * 100}%;min-height:${t.out ? 2 : 0}px;border-radius:4px 4px 0 0;background:${k === 5 ? "var(--ac)" : "var(--mu)"};opacity:${k === 5 ? 1 : .55}"></i>
+              <i style="display:block;width:30%;height:${t.inn / tMax * 100}%;min-height:${t.inn ? 2 : 0}px;border-radius:4px 4px 0 0;background:#4dd0e1;opacity:.8"></i>
+            </div>
+            <div style="font-size:11px;margin-top:4px;${k === 5 ? "font-weight:700" : "color:var(--mu)"}">${SHORT[t.T.m]}</div></div>`).join("")}
+        </div>
+        <div class="row mu" style="gap:14px;font-size:12px;margin-top:8px"><span>▮ шығын</span><span style="color:#4dd0e1">▮ кіріс</span><span>Айды басып ашуға болады</span></div>
+      </div>`;
+  };
+})();
