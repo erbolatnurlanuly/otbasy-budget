@@ -84,7 +84,7 @@
       if (r.plus) { o.target = "inflow"; o.cat = null; o.note = r.det || r.op }
       else {
         o.target = "expenses";
-        if (r.kind === "buy") { const g = window.QA_GUESS ? QA_GUESS(r.det) : { cat: 8 }; o.cat = g.cat; o.note = r.det }
+        if (r.kind === "buy") { const g = window.QA_GUESS ? QA_GUESS(r.det) : { cat: 8 }; o.cat = g.cat; o.sub = g.sub || null; o.note = r.det }
         else { o.cat = 8; o.note = r.op + (r.det ? ": " + r.det : "") }   // 📦 Басқа
       }
       // Әдепкі таңдау: сатып алу, аударым (шығыс), әртүрлі — иә; толықтыру/қолма-қол ақша — жоқ (қайталанбауы үшін)
@@ -178,9 +178,10 @@
       for (const r of on) {
         if (r.target === "inflow") ops.push(FDB.collection("inflow").doc(r.id).set({ amt: r.amt, note: r.note, t: r.t, src: "kaspi" }));
         else {
-          ops.push(FDB.collection("expenses").doc(r.id).set({ cat: r.cat, amt: r.amt, note: r.note, t: r.t, src: "kaspi" }));
+          const rec = { cat: r.cat, amt: r.amt, note: r.note, t: r.t, src: "kaspi" }; if (r.sub && !r.catChanged) rec.sub = r.sub;
+          ops.push(FDB.collection("expenses").doc(r.id).set(rec));
           // Тек нақты санат болса ғана есте сақтаймыз (белгісіз дүкен «Басқа» болып жатталып қалмасын)
-          if (r.kind === "buy" && r.det && window.QA_MKEY && (r.catChanged || r.cat !== 8)) { const k = QA_MKEY(r.det); if (k) learn[k] = { n: r.det, cat: r.cat, k } }
+          if (r.kind === "buy" && r.det && window.QA_MKEY && (r.catChanged || r.cat !== 8)) { const k = QA_MKEY(r.det); if (k) learn[k] = { n: r.det, cat: r.cat, sub: (!r.catChanged && r.sub) || null, k } }
         }
       }
       // Сатып алынған дүкендердің санатын есте сақтау (келесі жолы өзі қойылады)

@@ -21,6 +21,22 @@
     return `<span class="${good ? "pos" : "neg"}">${up ? "▲" : "▼"} ${Math.abs(p)}%</span>`;
   }
 
+  // Санат ішіндегі түрлер: «Сүт өнімдері 5 000 ₸ (сүт 3 000 · айран 2 000)»
+  function subRows(list) {
+    const subs = {};
+    list.forEach(e => {
+      const k = e.sub || "Түрі көрсетілмеген";
+      (subs[k] = subs[k] || { v: 0, items: {} }).v += e.amt || 0;
+      if (e.item) subs[k].items[e.item] = (subs[k].items[e.item] || 0) + (e.amt || 0);
+    });
+    const arr = Object.entries(subs).sort((a, b) => b[1].v - a[1].v);
+    if (!arr.length || (arr.length === 1 && arr[0][0] === "Түрі көрсетілмеген")) return "";
+    return `<div style="margin:6px 0 0 10px;padding-left:10px;border-left:2px solid var(--bd)">${arr.map(([n, o]) => {
+      const its = Object.entries(o.items).sort((a, b) => b[1] - a[1]);
+      return `<div class="row sp" style="font-size:13px;padding:2px 0"><span class="${n === "Түрі көрсетілмеген" ? "mu" : ""}">${esc(n)}${its.length ? `<span class="mu" style="font-size:12px"> · ${its.slice(0, 4).map(([i, v]) => esc(i) + " " + fmt(v)).join(" · ")}</span>` : ""}</span><span style="white-space:nowrap">${fmt(o.v)}</span></div>`;
+    }).join("")}</div>`;
+  }
+
   function data(M) {
     const exp = S.exp.filter(x => inM(x.t, M)), inf = S.inf.filter(x => inM(x.t, M));
     const byCat = CATS.map((c, i) => sum(exp.filter(x => x.cat === i), x => x.amt || 0));
@@ -94,7 +110,8 @@
         ${cats.length ? cats.map(x => `<div class="it">
           <div class="row sp"><span>${x.c[0]} ${esc(x.c[1])} <span class="mu" style="font-size:12px">${cur.out ? Math.round(x.v / cur.out * 100) : 0}%</span></span><b>${fmt(x.v)}</b></div>
           <div class="bar" style="margin:6px 0 4px"><i style="width:${x.v / maxCat * 100}%;background:${x.l && x.v > x.l ? "var(--rd)" : COL[x.i % COL.length]}"></i></div>
-          <div class="row sp mu" style="font-size:12px"><span>${x.l ? `Лимит ${fmt(x.l)} · ${Math.round(x.v / x.l * 100)}%` : ""}</span><span>${change(x.v, x.pv, true)}${x.pv ? ` · бұрын ${fmt(x.pv)}` : ""}</span></div></div>`).join("")
+          <div class="row sp mu" style="font-size:12px"><span>${x.l ? `Лимит ${fmt(x.l)} · ${Math.round(x.v / x.l * 100)}%` : ""}</span><span>${change(x.v, x.pv, true)}${x.pv ? ` · бұрын ${fmt(x.pv)}` : ""}</span></div>
+          ${subRows(cur.exp.filter(e => e.cat === x.i))}</div>`).join("")
           : '<div class="mu" style="margin-top:6px">Бұл айда шығын жазылмаған.</div>'}
       </div>
 

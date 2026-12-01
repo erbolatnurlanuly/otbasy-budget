@@ -1,6 +1,6 @@
 // Қосымша файлдарын сақтайды: интернет болса — жаңасын алады, болмаса — сақталғанын көрсетеді.
-const CACHE = "budget-v8";
-const FILES = ["./", "index.html", "app.css?v=8", "app.js?v=8", "report.js?v=8", "quickadd.js?v=8", "kaspi.js?v=8", "shim.js?v=8", "config.js?v=8", "supabase.js", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
+const CACHE = "budget-v9";
+const FILES = ["./", "index.html", "app.css?v=9", "app.js?v=9", "taxonomy.js?v=9", "report.js?v=9", "quickadd.js?v=9", "kaspi.js?v=9", "shim.js?v=9", "config.js?v=9", "supabase.js", "manifest.webmanifest", "icon-180.png", "icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())) });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())) });
 self.addEventListener("fetch", e => {

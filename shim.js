@@ -134,7 +134,7 @@
   }
 
   /* Жаңа нұсқа шықса, бетті өзі жаңартады (телефондағы ескі кэшке қарамастан). */
-  const APP_V = 8;
+  const APP_V = 9;
   let lastCheck = 0;
   async function checkVersion() {
     if (Date.now() - lastCheck < 60000) return; lastCheck = Date.now();

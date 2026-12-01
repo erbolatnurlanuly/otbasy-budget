@@ -1,5 +1,5 @@
 const TABS=[["home","🏠","Басты"],["bud","💵","Бюджет"],["debt","💳","Қарыз"],["inv","📈","Инвест"],["met","📐","Методика"],["shop","🛒","Тізім"],["note","📝","Өзгерту"],["me","🔒","Жеке"]];
-const BASE=[["🛒","Продукт"],["🚗","Көлік"],["🏠","Коммуналка"],["📱","Байланыс"],["🎁","Сыйлық"],["💊","Дәрі"],["👕","Киім"],["🎈","Көңіл көтеру"],["📦","Басқа"]];
+const BASE=[["🛒","Азық-түлік"],["🚗","Көлік"],["🏠","Үй, коммуналка"],["📱","Байланыс"],["🎁","Той, сыйлық"],["💊","Денсаулық"],["👕","Киім"],["🎈","Демалыс"],["📦","Басқа"]];
 let CATS=BASE;
 function rebuildCats(){CATS=BASE.map((c,i)=>{const o=S.cats.find(x=>x.id==="c"+i);return o?[o.e||c[0],o.n||c[1]]:c}).concat(customCats().map(x=>[x.e||"📦",x.n||"Жаңа"]))}
 const customCats=()=>S.cats.filter(x=>x.id[0]==="x").sort((a,b)=>(a.t||0)-(b.t||0));
@@ -66,7 +66,9 @@ const fdm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"."
 function editBox(x){const k=x.k,id=x.id;
   return `<div style="background:var(--bg);border-radius:10px;padding:10px;margin:6px 0">
   <input value="${esc(x.note||"")}" placeholder="Атауы" onchange="upd('${k}','${id}','note',this.value)">
-  <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" value="${x.amt}" onchange="upd('${k}','${id}','amt',Number(this.value)||0)">${k==="expenses"?`<select onchange="upd('${k}','${id}','cat',Number(this.value))">${CATS.map((c,i)=>`<option value="${i}" ${x.cat===i?"selected":""}>${c[0]} ${esc(c[1])}</option>`).join("")}</select>`:""}</div>
+  <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" value="${x.amt}" onchange="upd('${k}','${id}','amt',Number(this.value)||0)">${k==="expenses"?`<select onchange="setExpCat('${id}',Number(this.value))">${CATS.map((c,i)=>`<option value="${i}" ${x.cat===i?"selected":""}>${c[0]} ${esc(c[1])}</option>`).join("")}</select>`:""}</div>
+  ${k==="expenses"&&SUBS(x.cat).length?`<select style="margin-top:8px" onchange="setExpSub('${id}',this.value)"><option value="">— Түрі таңдалмаған —</option>${SUBS(x.cat).map(g=>`<option value="${esc(g.n)}" ${x.sub===g.n?"selected":""}>${esc(g.n)}</option>`).join("")}</select>`:""}
+  ${k==="expenses"&&x.sub&&(SUBS(x.cat).find(g=>g.n===x.sub)||{items:[]}).items.length?`<select style="margin-top:8px" onchange="upd('expenses','${id}','item',this.value||null)"><option value="">— Нақты зат —</option>${SUBS(x.cat).find(g=>g.n===x.sub).items.map(it=>`<option ${x.item===it?"selected":""}>${esc(it)}</option>`).join("")}</select>`:""}
   <div class="row" style="margin-top:8px"><input id="ed" type="date" value="${dstr(x.t)}" onchange="setWhen('${k}','${id}')"><input id="et" type="time" value="${hm(x.t)}" onchange="setWhen('${k}','${id}')"></div>
   <textarea style="min-height:70px;margin-top:8px" placeholder="💬 Пікір" onchange="upd('${k}','${id}','cm',this.value)">${esc(x.cm||"")}</textarea>
   <button class="g" style="margin-top:8px;width:100%" onclick="S.edit=null;render()">Дайын</button></div>`}
@@ -76,14 +78,23 @@ function exp(){
   return `<button class="g" style="width:100%;margin-bottom:12px" onclick="KASPI.pick()">📄 Kaspi выпискасын жүктеу</button><div class="pills">${PER.map(([k,n])=>`<button class="${(S.per||"month")===k?"":"g"}" onclick="S.per='${k}';render()">${n}</button>`).join("")}</div><div class="card">${donut(by.map((v,i)=>({v,c:COL[i%COL.length]})),"Жұмсалды",tot)}
   <div class="row sp it"><span>Кіріс</span><b class="pos">+${fmt(inc)}</b></div><div class="row sp it"><span>Шығын</span><b>${fmt(tot)}</b></div><div class="row sp it"><span>Айырма</span><b class="${inc-tot<0?"neg":"pos"}">${fmt(inc-tot)}</b></div></div>
   <div class="card"><div class="pills" style="margin-bottom:8px"><button class="${out?"":"g"}" onclick="setMode('out')">Шығын</button><button class="${out?"g":""}" onclick="setMode('in')">Кіріс</button></div>
-  ${out?`<div class="chips">${CATS.map((c,i)=>`<button class="chip ${S.cat===i?"on":""}" onclick="pickCat(${i})">${c[0]}<br><small>${esc(c[1])}</small></button>`).join("")}</div>`:""}
-  <div class="row"><input id="ea" type="number" inputmode="numeric" placeholder="Сома"><input id="en" placeholder="${out?"Пікір":"Қайдан түсті"}"></div>
+  ${out?`<div class="chips">${CATS.map((c,i)=>`<button class="chip ${S.cat===i?"on":""}" onclick="pickCat(${i})">${c[0]}<br><small>${esc(c[1])}</small></button>`).join("")}</div>${subPicker()}`:""}
+  <div class="row"><input id="ea" type="number" inputmode="numeric" placeholder="Сома" value="${esc(S.ea||"")}" oninput="S.ea=this.value"><input id="en" placeholder="${out?"Пікір":"Қайдан түсті"}" value="${esc(S.en||"")}" oninput="S.en=this.value"></div>
   <div class="row" style="margin-top:8px"><input id="ad" type="date" value="${S.ad||today()}" onchange="S.ad=this.value"><input id="at" type="time" value="${S.at||hm(Date.now())}" onchange="S.at=this.value"></div>
   <div class="pills" style="margin:8px 0 0">${[[0,"Бүгін"],[1,"Кеше"],[2,"2 күн бұрын"],[7,"Апта бұрын"]].map(([n,l])=>`<button class="g" onclick="setAd(${n})">${l}</button>`).join("")}</div>
   <button style="margin-top:8px;width:100%" onclick="addExp()">${out?"Шығын қосу":"Кіріс қосу"}</button></div>
   <div class="card">`+(all.length?all.map(x=>{const o=x.k==="expenses",open=S.edit&&S.edit.k===x.k&&S.edit.id===x.id;
-    return `<div class="row sp it" style="cursor:pointer" onclick="editRow('${x.k}','${x.id}')"><span style="min-width:0">${o?cat(x.cat)[0]:"💰"} ${esc(x.note||(o?cat(x.cat)[1]:"Кіріс"))}<div class="mu">${fdm(x.t)}${x.cm?" · 💬 "+esc(x.cm.slice(0,40)):""}</div></span><span class="${o?"":"pos"}" style="white-space:nowrap">${o?"":"+"}${fmt(x.amt)} <button class="x" onclick="event.stopPropagation();del('${x.k}','${x.id}')">✕</button></span></div>${open?editBox(x):""}`}).join(""):'<span class="mu">Бұл кезеңде жазба жоқ. Жоғарыдан қосыңыз.</span>')+`</div>`;
+    return `<div class="row sp it" style="cursor:pointer" onclick="editRow('${x.k}','${x.id}')"><span style="min-width:0">${o?cat(x.cat)[0]:"💰"} ${esc(x.note||(o?(x.item||x.sub||cat(x.cat)[1]):"Кіріс"))}<div class="mu">${fdm(x.t)}${o&&x.sub?" · "+esc(x.sub)+(x.item&&x.note?" · "+esc(x.item):""):""}${x.cm?" · 💬 "+esc(x.cm.slice(0,40)):""}</div></span><span class="${o?"":"pos"}" style="white-space:nowrap">${o?"":"+"}${fmt(x.amt)} <button class="x" onclick="event.stopPropagation();del('${x.k}','${x.id}')">✕</button></span></div>${open?editBox(x):""}`}).join(""):'<span class="mu">Бұл кезеңде жазба жоқ. Жоғарыдан қосыңыз.</span>')+`</div>`;
 }
+/* Түрін таңдау: санат → түрі (мыс. Сүт өнімдері) → нақты зат (мыс. сүт) — бәрі міндетті емес */
+function subPicker(){const g=SUBS(S.cat);if(!g.length)return"";const cur=g.find(x=>x.n===S.sg);
+  return `<div class="mu" style="font-size:12px;margin:2px 0 6px">Түрі (міндетті емес)</div><div class="pills" style="margin-bottom:8px">${g.map(x=>`<button class="${S.sg===x.n?"":"g"}" style="padding:6px 12px;font-size:14px" data-v="${esc(x.n)}" onclick="pickSub(this.dataset.v)">${esc(x.n)}</button>`).join("")}</div>`+
+  (cur&&cur.items.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${cur.items.map(it=>`<button class="${S.si===it?"":"g"}" style="padding:5px 10px;font-size:13px;border-radius:16px" data-v="${esc(it)}" onclick="pickItem(this.dataset.v)">${esc(it)}</button>`).join("")}</div>`:"")}
+const rr=()=>{const a=document.activeElement;if(a&&a.blur)a.blur();render()};
+function pickSub(v){S.sg=S.sg===v?null:v;S.si=null;rr()}
+function pickItem(v){S.si=S.si===v?null:v;rr()}
+function setExpCat(id,c){w(db.collection("expenses").doc(id).update({cat:c,sub:null,item:null}))}
+function setExpSub(id,v){w(db.collection("expenses").doc(id).update({sub:v||null,item:null}))}
 const PER=[["today","Бүгін"],["yest","Кеше"],["week","Апта"],["month","Осы ай"],["prev","Өткен ай"],["all","Барлығы"]];
 function inPer(t){const d=new Date(t),n=new Date(),p=S.per||"month";
   if(p==="today")return dstr(t)===today();if(p==="yest")return dstr(t)===dstr(Date.now()-864e5);
@@ -97,7 +108,7 @@ const editRow=(k,id)=>{S.edit=S.edit&&S.edit.k===k&&S.edit.id===id?null:{k,id};r
 const upd=(k,id,f,v)=>w(db.collection(k).doc(id).update({[f]:v}));
 function setWhen(k,id){const d=$("#ed").value,t=$("#et").value;if(!d)return;const ms=new Date(d+"T"+(t||"12:00")).getTime();if(ms)upd(k,id,"t",ms)}
 function catsV(){
-  return `<p class="mu">Смайлик пен атауды өзің қой. Телефонның смайлик пернетақтасымен ауыстыр.</p><div class="card">`+CATS.map((c,i)=>`<div class="row it"><input value="${esc(c[0])}" style="width:64px;flex:none;text-align:center;font-size:22px" onchange="setCat(${i},'e',this.value)"><input value="${esc(c[1])}" onchange="setCat(${i},'n',this.value)"></div>`).join("")+`</div>
+  return `<p class="mu">Смайлик пен атауды өзің қой. Телефонның смайлик пернетақтасымен ауыстыр.</p><div class="card">`+CATS.map((c,i)=>`<div class="it"><div class="row"><input value="${esc(c[0])}" style="width:64px;flex:none;text-align:center;font-size:22px" onchange="setCat(${i},'e',this.value)"><input value="${esc(c[1])}" onchange="setCat(${i},'n',this.value)"></div>${SUBS(i).length?`<div class="mu" style="font-size:12px;margin:6px 0 0 4px">Түрлері: ${SUBS(i).map(g=>esc(g.n)).join(" · ")}</div>`:""}</div>`).join("")+`</div>
   <div class="card"><b>Жаңа санат</b><div class="row" style="margin-top:8px"><input id="ce" placeholder="😀" style="width:64px;flex:none;text-align:center;font-size:22px"><input id="cn" placeholder="Атауы"></div><button style="margin-top:8px;width:100%" onclick="addCat()">Санат қосу</button></div>`}
 function setCat(i,f,v){const id=catId(i);if(!id)return;v=v.trim();if(!v)return;const cur=Object.assign({},S.cats.find(x=>x.id===id)||{});delete cur.id;
   if(i<BASE.length&&!cur.e){cur.e=BASE[i][0];cur.n=BASE[i][1]}cur[f]=v;w(db.collection("cats").doc(id).set(cur))}
@@ -155,10 +166,11 @@ const dayOf=s=>s.day||(s.t?dstr(s.t):"0000-00-00");
 function prices(){const m={};[...S.shop].filter(s=>s.price>0).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(s=>{m[skey(s.name)]=s.price});return m}
 const KW=[[0,/нан|хлеб|сүт|молоко|ет\b|мясо|жұмыртқа|яйц|сыр\b|йогурт|кефир|қаймақ|май\b|қант|тұз|ұн\b|күріш|макарон|картоп|пияз|сәбіз|қияр|қызанақ|алма|банан|жеміс|көкөніс|тауық|шай\b|кофе|шоколад|печенье|су\b|шырын|сок|азық|колбас|балық|сосиска|тоқаш|торт/i],[1,/бензин|жанармай|такси|автобус|мойка|шина|көлік/i],[2,/свет|жарық|газ\b|коммунал|ысыту|су ақы/i],[3,/телефон|интернет|тариф|байланыс|связь/i],[4,/сыйлық|подарок|гүл/i],[5,/дәрі|таблетка|физраствор|аптека|витамин|лекарство|пластырь|сироп|шприц|термометр/i],[6,/киім|көйлек|аяқ ?киім|шұлық|куртка|джинс|шалбар|футболка|белдік/i],[7,/кино|ойын|кафе|мейрамхана|ойыншық|аттракцион/i]];
 function catMem(){const m={};[...S.shop].filter(x=>x.cat!=null).sort((a,b)=>(a.t||0)-(b.t||0)).forEach(x=>{m[skey(x.name)]=x.cat});return m}
-function guessCat(n){const m=catMem()[skey(n)];if(m!=null)return m;for(const [c,re] of KW)if(re.test(n))return c;return 8}
+function guessCat(n){const m=catMem()[skey(n)];if(m!=null)return m;const g=window.GUESS_SUB&&GUESS_SUB(n);if(g)return g.cat;for(const [c,re] of KW)if(re.test(n))return c;return 8}
 const catOf=s=>s.cat!=null?s.cat:guessCat(s.name);
 function syncExp(s){const id="sh_"+s.id,amt=qn(s)*(s.price||0),e=db.collection("expenses").doc(id);
-  if(s.done&&amt>0)return e.set({cat:catOf(s),amt,note:s.name+(qn(s)>1?" ×"+qn(s):""),t:s.t||Date.now(),src:"shop",sid:s.id,qty:qn(s),unit:s.price,name:s.name});
+  if(s.done&&amt>0){const c=catOf(s),g=window.GUESS_SUB&&GUESS_SUB(s.name),r={cat:c,amt,note:s.name+(qn(s)>1?" ×"+qn(s):""),t:s.t||Date.now(),src:"shop",sid:s.id,qty:qn(s),unit:s.price,name:s.name};
+    if(g&&g.cat===c){r.sub=g.sub;if(g.item)r.item=g.item}return e.set(r)}
   return Promise.resolve(e.delete()).catch(()=>{})}
 const delShop=id=>w(Promise.all([db.collection("shop").doc(id).delete(),Promise.resolve(db.collection("expenses").doc("sh_"+id).delete()).catch(()=>{})]));
 function setSCat(id,v){const s=S.shop.find(x=>x.id===id);if(!s)return;const u={cat:Number(v)};w(Promise.all([db.collection("shop").doc(id).update(u),syncExp({...s,...u})]))}
@@ -325,7 +337,7 @@ const go=t=>{S.tab=t;S.sec=null;S.incOpen=null;if(document.activeElement)documen
 const w=p=>p.then(()=>{if(document.activeElement)document.activeElement.blur();render()}).catch(e=>alert("Жазу мүмкін болмады: "+(e&&e.message||e)));
 const del=(c,id)=>w(db.collection(c).doc(id).delete());
 const del2=id=>w(db.collection("data/users/"+uid).doc(id).delete());
-function pickCat(i){S.cat=i;document.querySelectorAll(".chip").forEach((b,j)=>b.classList.toggle("on",i===j))}
+function pickCat(i){if(S.cat!==i){S.sg=null;S.si=null}S.cat=i;rr()}
 function tyCh(){const v=$("#dty").value;$("#ex").style.display=(v==="credit"||v==="inst")?"flex":"none"}
 const curM=()=>today().slice(0,7);
 const incSave=p=>w(db.collection("income").doc(S.incOpen).update(p));
@@ -353,7 +365,10 @@ const planTog=(id,c)=>planSave(curPlan().map(p=>p.id===id?{...p,done:c?curM():nu
 const planDel=id=>planSave(curPlan().filter(p=>p.id!==id));
 function addInc(){const n=txt("in"),a=num("ia"),d=num("id");if(!n||a<=0||d<1||d>31)return;w(db.collection("income").doc(nid()).set({name:n,amt:a,day:d}))}
 function addBill(){const n=txt("bn"),a=num("ba");if(!n||a<=0)return;w(db.collection("bills").doc(nid()).set({name:n,amt:a}))}
-function addExp(){const a=num("ea");if(a<=0)return;const t=stamp();S.at=null;if(S.mode==="in")w(db.collection("inflow").doc(nid()).set({amt:a,note:txt("en"),t}));else w(db.collection("expenses").doc(nid()).set({cat:S.cat,amt:a,note:txt("en"),t}))}
+function addExp(){const a=num("ea");if(a<=0)return;const t=stamp(),note=txt("en");S.at=null;S.ea="";S.en="";
+  if(S.mode==="in")return w(db.collection("inflow").doc(nid()).set({amt:a,note,t}));
+  const r={cat:S.cat,amt:a,note,t};if(S.sg)r.sub=S.sg;if(S.si)r.item=S.si;S.si=null;
+  w(db.collection("expenses").doc(nid()).set(r))}
 function setLim(i){const v=num("l"+i);if(v>0)w(db.collection("limits").doc("c"+i).set({amt:v}))}
 function addDebt(){const t=$("#dty").value,n=txt("dn"),a=num("dt");if(!n||a<=0)return;const o={name:n,total:a,paid:0,type:t,note:txt("dc"),taken:txt("dd1"),due:txt("dd2")};
   if(t==="credit"||t==="inst"){o.months=num("dm");o.rate=num("dr");o.kind=$("#dk").value;o.pm=0;if(!o.months){alert("Ай санын жазыңыз");return}}

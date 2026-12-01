@@ -17,24 +17,45 @@
 
   const mkey = m => String(m || "").toLowerCase().replace(/[^a-zа-яәіңғүұқөһё0-9]+/gi, " ").trim().slice(0, 60);
 
-  // Дүкен атауынан санат (негізгі санаттар нөмірі: 0 Продукт, 1 Көлік/Такси, 2 Коммуналка, 3 Байланыс,
-  // 4 Сыйлық, 5 Дәрі, 6 Киім, 7 Көңіл көтеру, 8 Басқа)
+  // Дүкен атауынан санат пен түрі. Кілт — санат id-і (taxonomy.js), үшіншісі — түрі.
   const MKW = [
-    [0, /magnum|small|galmart|anvar|metro|ramstore|interfood|арзан|arzan|toimart|той|dina|fix price|ассорти|магнум|смолл|market|маркет|продукт|азық|супермаркет|magazin|дүкен|minimarket|airba fresh|gross/i],
-    [1, /yandex.?go|yandex.?taxi|uber|indriver|indrive|taxi|такси|qazaq.?oil|helios|sinooil|kmg|petro|azs|азс|gas station|parking|паркинг|onay|онай|автобус/i],
-    [2, /alseco|алсеко|энерго|energo|су арнасы|водоканал|kazakhtelecom.*home|жкх|кск|osi|оси|eрц|ерц|газ|qazaqgaz/i],
-    [3, /kcell|activ|beeline|tele2|altel|kazakhtelecom|казахтелеком|izi|megaline|связь|байланыс/i],
-    [5, /аптек|apteka|pharm|фарм|biosfera|europharma|sadykhan|гиппократ|dari|дәрі|med|клиник|clinic|invivo|olymp/i],
-    [6, /lc waikiki|zara|h&m|bershka|stradivarius|pull&bear|defacto|koton|sportmaster|adidas|nike|puma|ostin|gloria|colins|lamoda|wildberries|ozon|kiyim|киім|обувь|shoes/i],
-    [7, /kino|cinema|кино|chaplin|kinopark|netflix|spotify|apple\.com|itunes|youtube|steam|playstation|кафе|cafe|coffee|кофе|starbucks|kfc|burger|bahandi|del papa|dodo|pizza|пицца|salam bro|tanuki|sushi|ресторан|restaurant|бар\b|bar\b/i]
+    ["xeatout", /wolt|glovo|yandex.?eda|яндекс.?еда|chocofood|delivery/i, "Жеткізу (Wolt, Glovo, Еда)"],
+    ["xeatout", /kfc|burger|bahandi|salam bro|hesburger|mcdonald|doner|донер|шаурма|лаваш|hot.?dog|fast/i, "Фастфуд"],
+    ["xeatout", /кафе|cafe|coffee|кофе|starbucks|traveler|kaffeine|zebra|tea|чайхана/i, "Кафе, кофе"],
+    ["xeatout", /ресторан|restaurant|del papa|dodo|pizza|пицца|tanuki|sushi|суши|grill|lounge|бар\b|bar\b/i, "Мейрамхана"],
+    ["xeatout", /столов|асхана|canteen/i, "Асхана"],
+    ["c0", /magnum|small|galmart|anvar|metro|ramstore|interfood|арзан|arzan|toimart|dina|ассорти|магнум|смолл|market|маркет|продукт|азық|супермаркет|minimarket|airba fresh|gross|бахус|green|wiple/i, null],
+    ["c1", /yandex.?go|yandex.?taxi|uber|indriver|indrive|taxi|такси/i, "Такси"],
+    ["c1", /qazaq.?oil|helios|sinooil|kmg|petro|azs|азс|gas station|gazprom|лукойл|lukoil/i, "Жанармай"],
+    ["c1", /parking|паркинг|тұрақ/i, "Тұрақ"],
+    ["c1", /onay|онай|автобус|metro.?alm/i, "Автобус (Onay)"],
+    ["c2", /alseco|алсеко|энерго|energo|су арнасы|водоканал|жкх|кск|osi|оси|ерц|qazaqgaz|газ/i, null],
+    ["c3", /kcell|activ|beeline|tele2|altel|izi|связь|байланыс/i, "Байланыс"],
+    ["c3", /kazakhtelecom|казахтелеком|megaline|idnet/i, "Байланыс"],
+    ["c3", /netflix|spotify|apple\.com|itunes|icloud|youtube|yandex.?plus|яндекс.?плюс/i, "Жазылымдар"],
+    ["c5", /аптек|apteka|pharm|фарм|biosfera|europharma|sadykhan|гиппократ|dari|дәрі/i, "Дәріхана"],
+    ["c5", /клиник|clinic|invivo|olymp|med|стоматолог|dental/i, "Дәрігер қабылдауы"],
+    ["c6", /lc waikiki|zara|h&m|bershka|stradivarius|pull&bear|defacto|koton|sportmaster|adidas|nike|puma|ostin|gloria|colins|lamoda|kiyim|киім|обувь|shoes/i, null],
+    ["c7", /kino|cinema|кино|chaplin|kinopark|steam|playstation|fitness|фитнес|gym|бассейн/i, null],
+    ["xkids", /детск|kids|baby|бала|toys|ойыншық|mothercare|chicco/i, null],
+    ["xcare", /beauty|салон|барбер|barber|cosmetic|косметик|летуаль|золотое яблоко|sephora|чистота/i, "Күтім"],
+    ["xedu", /book|кітап|книг|меломан|marwin|udemy|coursera|skillbox/i, null],
+    ["xpets", /зоо|zoo|pet|vet/i, null],
+    ["c0", /wildberries|ozon|kaspi.?магазин/i, null]
   ];
 
   function guessFromMerchant(m) {
     const mem = (window.FDB_STORE && window.FDB_STORE("merchants")) || {};
     const k = mkey(m);
-    if (k && mem[k] && mem[k].cat != null && (typeof CATS === "undefined" || mem[k].cat < CATS.length)) return { cat: mem[k].cat, learned: true };
-    for (const [c, re] of MKW) if (re.test(m)) return { cat: c, learned: false };
-    return { cat: 8, learned: false };
+    if (k && mem[k] && mem[k].cat != null && (typeof CATS === "undefined" || mem[k].cat < CATS.length)) return { cat: mem[k].cat, sub: mem[k].sub || null, learned: true };
+    for (const [id, re, sub] of MKW) {
+      if (!re.test(m)) continue;
+      const i = window.CAT_INDEX ? CAT_INDEX(id) : null;
+      if (i != null) return { cat: i, sub, learned: false };
+    }
+    const g = window.GUESS_SUB && GUESS_SUB(m);
+    if (g) return { cat: g.cat, sub: g.sub, learned: false };
+    return { cat: 8, sub: null, learned: false };
   }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])) }
@@ -55,11 +76,17 @@
         <input id="qa_m" value="${esc(m)}" placeholder="Қайда (дүкен)" style="text-align:center">
         <div class="mu" style="margin:10px 0 6px">Санат ${g.learned ? "· <span class='pos'>бұрынғыдай</span>" : "· ұсыныс"}</div>
         <div class="chips">${cats.map((c, i) => `<button class="chip ${i === g.cat ? "on" : ""}" data-i="${i}" onclick="QA.pick(${i})">${c[0]}<br><small>${esc(c[1])}</small></button>`).join("")}</div>
+        <select id="qa_sub" style="margin-top:8px">${subOptions(g.cat, g.sub)}</select>
         <input id="qa_c" placeholder="💬 Пікір (міндетті емес)">
         <div class="row" style="margin-top:10px"><button class="g" style="flex:1" onclick="QA.cancel()">Бас тарту</button><button style="flex:2" onclick="QA.save()">Сақтау</button></div>
       </div>`;
     el.dataset.cat = g.cat;
     document.body.appendChild(el);
+  }
+
+  function subOptions(cat, sel) {
+    const subs = window.SUBS ? SUBS(cat) : [];
+    return `<option value="">${subs.length ? "— Түрі (міндетті емес) —" : "— Түрі жоқ —"}</option>` + subs.map(x => `<option value="${esc(x.n)}" ${x.n === sel ? "selected" : ""}>${esc(x.n)}</option>`).join("");
   }
 
   function tryShow() {
@@ -74,6 +101,7 @@
       const el = document.getElementById("qa"); if (!el) return;
       el.dataset.cat = i;
       el.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", Number(b.dataset.i) === i));
+      const sel = document.getElementById("qa_sub"); if (sel) sel.innerHTML = subOptions(i, null);
     },
     cancel() { close() },
     async save() {
@@ -82,13 +110,15 @@
       if (!(amt > 0)) { window.toast && toast("Соманы жаз"); return }
       const m = document.getElementById("qa_m").value.trim(), cm = document.getElementById("qa_c").value.trim(), cat = Number(el.dataset.cat) || 0;
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      const sub = (document.getElementById("qa_sub") || {}).value || "";
       const rec = { cat, amt, note: m, t: Date.now(), src: "applepay" };
+      if (sub) rec.sub = sub;
       if (cm) rec.cm = cm;
       close();
       try {
         const ops = [FDB.collection("expenses").doc(id).set(rec)];
         const k = mkey(m);
-        if (k) ops.push(FDB.collection("merchants").doc(k.replace(/\s+/g, "_")).set({ n: m, cat, k }));
+        if (k) ops.push(FDB.collection("merchants").doc(k.replace(/\s+/g, "_")).set({ n: m, cat, sub: sub || null, k }));
         await Promise.all(ops);
         window.toast && toast("Қосылды: " + money(amt) + (typeof CATS !== "undefined" ? " · " + CATS[cat][0] + " " + CATS[cat][1] : ""));
         window.render && render();
