@@ -37,6 +37,31 @@
     }).join("")}</div>`;
   }
 
+  // 💰 Табыс қайдан түсті: жазылған кірістер санат бойынша + табыс көздерінің жоспары
+  function incomeCard(inf, pinf) {
+    if (!window.ITAX) return "";
+    const group = list => {
+      const g = {};
+      list.forEach(x => { const k = x.icat || "_"; (g[k] = g[k] || { v: 0, subs: {} }).v += x.amt || 0; if (x.isub) g[k].subs[x.isub] = (g[k].subs[x.isub] || 0) + (x.amt || 0) });
+      return g;
+    };
+    const name = k => { const c = ICAT(k); return c ? c.e + " " + esc(c.n) : "💰 Санатсыз" };
+    const cur = group(inf), prev = group(pinf), tot = sum(inf, x => x.amt || 0);
+    const rows = Object.entries(cur).sort((a, b) => b[1].v - a[1].v);
+    const planned = group(S.income.map(s => ({ icat: s.icat, isub: s.isub, amt: s.amt }))), ptot = sum(S.income, s => s.amt || 0);
+    const prow = Object.entries(planned).sort((a, b) => b[1].v - a[1].v);
+    const subsHtml = subs => { const a = Object.entries(subs).sort((x, y) => y[1] - x[1]); return a.length ? `<div style="margin:4px 0 0 10px;padding-left:10px;border-left:2px solid var(--bd)">${a.map(([n, v]) => `<div class="row sp" style="font-size:13px;padding:2px 0"><span>${esc(n)}</span><span>${fmt(v)}</span></div>`).join("")}</div>` : "" };
+    return `<div class="card"><b>💰 Табыс қайдан түсті</b>
+      ${rows.length ? rows.map(([k, o]) => `<div class="it"><div class="row sp"><span>${name(k)} <span class="mu" style="font-size:12px">${tot ? Math.round(o.v / tot * 100) : 0}%</span></span><b class="pos">+${fmt(o.v)}</b></div>
+          <div class="bar" style="margin:6px 0 2px"><i style="width:${tot ? o.v / tot * 100 : 0}%;background:#4dd0e1"></i></div>
+          <div class="row mu" style="font-size:12px;justify-content:flex-end">${change(o.v, (prev[k] || {}).v || 0, false)}</div>${subsHtml(o.subs)}</div>`).join("")
+        : `<div class="mu" style="margin-top:6px">Бұл айда кіріс жазылмаған. «Шығындар» бөлімінде «Кіріс» батырмасымен қосуға болады.</div>`}
+      ${ptot ? `<div class="mu" style="margin:12px 0 4px">Табыс көздері бойынша (айлық жоспар · ${fmt(ptot)})</div>
+        ${prow.map(([k, o]) => `<div class="row sp" style="font-size:14px;padding:3px 0"><span>${name(k)}</span><span>${fmt(o.v)} <span class="mu" style="font-size:12px">${Math.round(o.v / ptot * 100)}%</span></span></div>`).join("")}
+        ${planned._ ? `<div class="mu" style="font-size:12px;margin-top:4px">Басты беттегі табыс көзін ашып, санатын таңдасаң, мұнда бөлініп көрінеді.</div>` : ""}` : ""}
+    </div>`;
+  }
+
   function data(M) {
     const exp = S.exp.filter(x => inM(x.t, M)), inf = S.inf.filter(x => inM(x.t, M));
     const byCat = CATS.map((c, i) => sum(exp.filter(x => x.cat === i), x => x.amt || 0));
@@ -103,6 +128,8 @@
         <div class="row sp it"><span>Операция саны</span><b>${cur.exp.length}</b></div>
         ${topDay ? `<div class="row sp it"><span>Ең көп жұмсалған күн</span><b>${String(topDay[0]).padStart(2, "0")}.${String(M.m + 1).padStart(2, "0")} · ${fmt(topDay[1])}</b></div>` : ""}
       </div>
+
+      ${incomeCard(cur.inf, prev.inf)}
 
       ${tips.length ? `<div class="card"><b>💡 Қысқаша</b>${tips.map(t => `<div class="it" style="font-size:15px">${t}</div>`).join("")}</div>` : ""}
 
