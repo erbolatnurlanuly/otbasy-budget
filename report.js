@@ -50,6 +50,12 @@
     cur.exp.forEach(x => { g[CGROUP(x.cat)] += x.amt || 0 });
     const planned = sum(S.income, x => x.amt || 0), useFact = cur.inn > 0, base = useFact ? cur.inn : planned;
     if (!base) return `<div class="card"><b>🧭 Табысым неге кетті</b><div class="mu" style="margin-top:6px">Табыс енгізілмеген. Басты бетте табыс көздерін қосса, мұнда бөлінісі көрінеді.</div></div>`;
+    // Міндетті төлемдер шығын ретінде жазылмауы мүмкін: басты беттегі «Тұрақты шығындар» мен
+    // несие/бөліп төлеудің айлық төлемін де ескереміз (екі рет санамау үшін — үлкенін аламыз).
+    const bills = sum(S.bills, x => x.amt || 0);
+    const debtPay = typeof mp === "function" ? sum(S.debts.filter(d => d.months && (d.pm || 0) < d.months), d => mp(d)) : 0;
+    const addNeed = Math.max(0, bills - g.need), addSave = Math.max(0, debtPay - g.save);
+    g.need += addNeed; g.save += addSave;
     const rest = base - g.need - g.want - g.save, saved = g.save + Math.max(0, rest);
     const P = v => Math.round(v / base * 100);
     const sp = rest < 0 ? 0 : P(saved);
@@ -64,7 +70,8 @@
         ${parts.map(([k, v]) => `<i style="display:block;width:${v / tot * 100}%;background:${GROUPS[k].c}"></i>`).join("")}
       </div>
       ${[["need", g.need], ["want", g.want], ["save", saved]].map(([k, v]) => `<div class="row sp it"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GROUPS[k].c};margin-right:6px"></i>${GROUPS[k].e} ${GROUPS[k].n}<div class="mu" style="font-size:12px;margin-left:16px">50/30/20 бойынша ${ruleTxt[k]}%</div></span><span style="text-align:right;white-space:nowrap"><b>${P(v)}%</b><div class="mu" style="font-size:12px">${fmt(v)}</div></span></div>`).join("")}
-      ${rest < 0 ? `<div class="neg" style="margin-top:6px">⚠ Шығын табыстан ${fmt(-rest)} асып кетті.</div>` : `<div class="mu" style="font-size:12px;margin-top:4px">«Жинақ, қарыз» ішінде: жинақ/қарыз санаттары ${fmt(g.save)} + жұмсалмай қалған ${fmt(rest)}.</div>`}
+      ${addNeed || addSave ? `<div class="mu" style="font-size:12px;margin-top:4px">${addNeed ? `«Тұрақты» ішінде басты беттегі міндетті шығындар (${fmt(bills)}) есептелді. ` : ""}${addSave ? `«Жинақ, қарыз» ішінде несие мен бөліп төлеудің айлық төлемі (${fmt(debtPay)}) бар.` : ""}</div>` : ""}
+      ${rest < 0 ? `<div class="neg" style="margin-top:6px">⚠ Шығын табыстан ${fmt(-rest)} асып кетті.</div>` : `<div class="mu" style="font-size:12px;margin-top:4px">Жұмсалмай қалған ${fmt(rest)} жинаққа есептелді${off === 0 ? " (ай біткенде азаюы мүмкін)" : ""}.</div>`}
       <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--ac2)">
         <div class="row sp"><b>${L.n}: ${L.t}</b><span class="mu">жинақ ${sp}%</span></div>
         <div style="display:flex;gap:4px;margin:8px 0">${LEVELS.map((x, k) => `<i style="flex:1;height:6px;border-radius:3px;background:${k <= li ? "var(--ac)" : "var(--bd)"}"></i>`).join("")}</div>
