@@ -37,6 +37,44 @@
     }).join("")}</div>`;
   }
 
+  // 🧭 Табысым неге кетті: тұрақты / қалау / жинақ-қарыз + қаржылық деңгей (1–4)
+  const LEVELS = [
+    { n: "1-деңгей", t: "Айлықтан айлыққа", min: 0, steps: ["Барлық шығынды санатымен жазып отыр — ақша қайда кететінін көресің.", "Табыс түскен күні оның кемінде 10%-ын бірден шетке қой.", "Қарыздарды ең кішісінен бастап жап, қалғандарына ең аз төлемді төле."] },
+    { n: "2-деңгей", t: "Дұрыс жолдасың", min: 20, steps: ["3–6 айлық шығынға тең қауіпсіздік қорын жина.", "«Қалау» санаттарына айлық жоспар қой (Бюджет → Жоспар).", "Жинақ үлесін 20%-дан төмен түсірме, депозитке салып отыр."] },
+    { n: "3-деңгей", t: "Капитал жинап жүрсің", min: 50, steps: ["Пассивті табыс көздерін көбейт: депозит, жалға беру, кәсіп.", "Тұрақты шығындарды қайта қарап, 10%-ын қысқартуға тырыс.", "Отбасының ұзақ мерзімді жоспарын жаса: үй, балалардың оқуы."] },
+    { n: "4-деңгей", t: "Қаржылық еркіндік", min: 80, steps: ["Активтерді әртүрлі салаға бөл.", "Бюджетті жүргізуді тоқтатпа — жүйе жұмыс істей берсін.", "Отбасылық қаржы жоспарын жыл сайын жаңартып отыр."] }
+  ];
+  function whereCard(cur, off) {
+    if (!window.GROUPS || !window.CGROUP) return "";
+    const g = { need: 0, want: 0, save: 0 };
+    cur.exp.forEach(x => { g[CGROUP(x.cat)] += x.amt || 0 });
+    const planned = sum(S.income, x => x.amt || 0), useFact = cur.inn > 0, base = useFact ? cur.inn : planned;
+    if (!base) return `<div class="card"><b>🧭 Табысым неге кетті</b><div class="mu" style="margin-top:6px">Табыс енгізілмеген. Басты бетте табыс көздерін қосса, мұнда бөлінісі көрінеді.</div></div>`;
+    const rest = base - g.need - g.want - g.save, saved = g.save + Math.max(0, rest);
+    const P = v => Math.round(v / base * 100);
+    const sp = rest < 0 ? 0 : P(saved);
+    let li = 0; LEVELS.forEach((L, k) => { if (sp >= L.min) li = k });
+    const L = LEVELS[li], next = LEVELS[li + 1];
+    const parts = [["need", g.need], ["want", g.want], ["save", saved]].filter(p => p[1] > 0);
+    const tot = Math.max(base, g.need + g.want + saved);
+    const ruleTxt = { need: 50, want: 30, save: 20 };
+    return `<div class="card"><b>🧭 Табысым неге кетті</b>
+      <div class="mu" style="font-size:12px;margin-top:2px">${useFact ? "Жазылған кіріс" : "Жоспарлы табыс"} ${fmt(base)} бойынша${off === 0 ? " · ай әлі біткен жоқ" : ""}</div>
+      <div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:10px 0 8px;background:var(--ac2)">
+        ${parts.map(([k, v]) => `<i style="display:block;width:${v / tot * 100}%;background:${GROUPS[k].c}"></i>`).join("")}
+      </div>
+      ${[["need", g.need], ["want", g.want], ["save", saved]].map(([k, v]) => `<div class="row sp it"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${GROUPS[k].c};margin-right:6px"></i>${GROUPS[k].e} ${GROUPS[k].n}<div class="mu" style="font-size:12px;margin-left:16px">50/30/20 бойынша ${ruleTxt[k]}%</div></span><span style="text-align:right;white-space:nowrap"><b>${P(v)}%</b><div class="mu" style="font-size:12px">${fmt(v)}</div></span></div>`).join("")}
+      ${rest < 0 ? `<div class="neg" style="margin-top:6px">⚠ Шығын табыстан ${fmt(-rest)} асып кетті.</div>` : `<div class="mu" style="font-size:12px;margin-top:4px">«Жинақ, қарыз» ішінде: жинақ/қарыз санаттары ${fmt(g.save)} + жұмсалмай қалған ${fmt(rest)}.</div>`}
+      <div style="margin-top:12px;padding:12px;border-radius:12px;background:var(--ac2)">
+        <div class="row sp"><b>${L.n}: ${L.t}</b><span class="mu">жинақ ${sp}%</span></div>
+        <div style="display:flex;gap:4px;margin:8px 0">${LEVELS.map((x, k) => `<i style="flex:1;height:6px;border-radius:3px;background:${k <= li ? "var(--ac)" : "var(--bd)"}"></i>`).join("")}</div>
+        ${next ? `<div style="font-size:14px">${next.n}ге өту үшін жинақ үлесі <b>${next.min}%</b> болуы керек: айына тағы шамамен <b>${fmt(Math.max(0, next.min / 100 * base - saved))}</b>.</div>` : `<div style="font-size:14px">Ең жоғары деңгейдесің — осылай жалғастыр.</div>`}
+        <div class="mu" style="font-size:12px;margin:8px 0 2px">Келесі қадамдар:</div>
+        ${L.steps.map((s, k) => `<div style="font-size:14px;padding:2px 0">${k + 1}. ${s}</div>`).join("")}
+      </div>
+    </div>`;
+  }
+
   // 💰 Табыс қайдан түсті: жазылған кірістер санат бойынша + табыс көздерінің жоспары
   function incomeCard(inf, pinf) {
     if (!window.ITAX) return "";
@@ -110,7 +148,7 @@
     const grew = cats.filter(x => x.pv > 0 && x.v > x.pv).sort((a, b) => (b.v - b.pv) - (a.v - a.pv))[0];
     if (grew) tips.push(`<b>${grew.c[0]} ${esc(grew.c[1])}</b> өткен айдан ${fmt(grew.v - grew.pv)} көп.`);
     const over = cats.filter(x => x.l && x.v > x.l);
-    if (over.length) tips.push(`Лимиттен асқан: ${over.map(x => `${x.c[0]} ${esc(x.c[1])} (+${fmt(x.v - x.l)})`).join(", ")}.`);
+    if (over.length) tips.push(`Жоспардан асқан: ${over.map(x => `${x.c[0]} ${esc(x.c[1])} (+${fmt(x.v - x.l)})`).join(", ")}.`);
     if (off === 0 && cur.out && daysPassed < dim) tips.push(`Осы қарқынмен ай соңына дейін шамамен <b>${fmt(cur.out / daysPassed * dim)}</b> жұмсалады.`);
     if (planned && cur.out) tips.push(`Жоспарланған табыстың (${fmt(planned)}) <b>${Math.round(cur.out / planned * 100)}%</b>-ы жұмсалды.`);
 
@@ -129,6 +167,8 @@
         ${topDay ? `<div class="row sp it"><span>Ең көп жұмсалған күн</span><b>${String(topDay[0]).padStart(2, "0")}.${String(M.m + 1).padStart(2, "0")} · ${fmt(topDay[1])}</b></div>` : ""}
       </div>
 
+      ${whereCard(cur, off)}
+
       ${incomeCard(cur.inf, prev.inf)}
 
       ${tips.length ? `<div class="card"><b>💡 Қысқаша</b>${tips.map(t => `<div class="it" style="font-size:15px">${t}</div>`).join("")}</div>` : ""}
@@ -137,7 +177,7 @@
         ${cats.length ? cats.map(x => `<div class="it">
           <div class="row sp"><span>${x.c[0]} ${esc(x.c[1])} <span class="mu" style="font-size:12px">${cur.out ? Math.round(x.v / cur.out * 100) : 0}%</span></span><b>${fmt(x.v)}</b></div>
           <div class="bar" style="margin:6px 0 4px"><i style="width:${x.v / maxCat * 100}%;background:${x.l && x.v > x.l ? "var(--rd)" : COL[x.i % COL.length]}"></i></div>
-          <div class="row sp mu" style="font-size:12px"><span>${x.l ? `Лимит ${fmt(x.l)} · ${Math.round(x.v / x.l * 100)}%` : ""}</span><span>${change(x.v, x.pv, true)}${x.pv ? ` · бұрын ${fmt(x.pv)}` : ""}</span></div>
+          <div class="row sp mu" style="font-size:12px"><span>${x.l ? `Жоспар ${fmt(x.l)} · ${Math.round(x.v / x.l * 100)}%` : ""}</span><span>${change(x.v, x.pv, true)}${x.pv ? ` · бұрын ${fmt(x.pv)}` : ""}</span></div>
           ${subRows(cur.exp.filter(e => e.cat === x.i))}</div>`).join("")
           : '<div class="mu" style="margin-top:6px">Бұл айда шығын жазылмаған.</div>'}
       </div>

@@ -60,7 +60,7 @@ function home(){
   <div class="card"><b>Тұрақты шығындар</b>${S.bills.map(b=>`<div class="row sp it"><span>${esc(b.name)}</span><span>${fmt(b.amt)} <button class="x" onclick="del('bills','${b.id}')">✕</button></span></div>`).join("")}
   <div class="row" style="margin-top:8px"><input id="bn" placeholder="Атауы"><input id="ba" type="number" inputmode="numeric" placeholder="Сома"></div><button style="margin-top:8px;width:100%" onclick="addBill()">Шығын қосу</button></div>`;
 }
-function bud(){const s=S.sub.bud;return `<h1>Бюджет</h1>`+pills("bud",[["exp","Шығындар"],["rep","📊 Есеп"],["lim","Лимиттер"],["fund","Қор"],["cats","Санаттар"]])+(s==="exp"?exp():s==="rep"?(window.REPORT?REPORT():""):s==="lim"?lim():s==="cats"?catsV():fun())}
+function bud(){const s=S.sub.bud;return `<h1>Бюджет</h1>`+pills("bud",[["exp","Шығындар"],["rep","📊 Есеп"],["lim","Жоспар"],["fund","Қор"],["cats","Санаттар"]])+(s==="exp"?exp():s==="rep"?(window.REPORT?REPORT():""):s==="lim"?lim():s==="cats"?catsV():fun())}
 function hm(t){const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 const fdm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+" "+hm(t)};
 function editBox(x){const k=x.k,id=x.id;
@@ -120,18 +120,44 @@ const editRow=(k,id)=>{S.edit=S.edit&&S.edit.k===k&&S.edit.id===id?null:{k,id};r
 const upd=(k,id,f,v)=>w(db.collection(k).doc(id).update({[f]:v}));
 function setWhen(k,id){const d=$("#ed").value,t=$("#et").value;if(!d)return;const ms=new Date(d+"T"+(t||"12:00")).getTime();if(ms)upd(k,id,"t",ms)}
 function catsV(){
-  return `<p class="mu">Смайлик пен атауды өзің қой. Телефонның смайлик пернетақтасымен ауыстыр.</p><div class="card">`+CATS.map((c,i)=>`<div class="it"><div class="row"><input value="${esc(c[0])}" style="width:64px;flex:none;text-align:center;font-size:22px" onchange="setCat(${i},'e',this.value)"><input value="${esc(c[1])}" onchange="setCat(${i},'n',this.value)"></div>${SUBS(i).length?`<div class="mu" style="font-size:12px;margin:6px 0 0 4px">Түрлері: ${SUBS(i).map(g=>esc(g.n)).join(" · ")}</div>`:""}</div>`).join("")+`</div>
+  return `<p class="mu">Смайлик пен атауды өзің қой. Телефонның смайлик пернетақтасымен ауыстыр. Әр санаттың түрі (тұрақты / қалау / жинақ) айлық есептегі «Табысым неге кетті» бөлігіне әсер етеді.</p><div class="card">`+CATS.map((c,i)=>`<div class="it"><div class="row"><input value="${esc(c[0])}" style="width:64px;flex:none;text-align:center;font-size:22px" onchange="setCat(${i},'e',this.value)"><input value="${esc(c[1])}" onchange="setCat(${i},'n',this.value)"></div>
+  <select style="margin-top:6px;padding:6px 10px;font-size:14px" onchange="setCat(${i},'g',this.value)">${Object.entries(GROUPS).map(([k,g])=>`<option value="${k}" ${CGROUP(i)===k?"selected":""}>${g.e} ${g.n} — ${g.d}</option>`).join("")}</select>${SUBS(i).length?`<div class="mu" style="font-size:12px;margin:6px 0 0 4px">Түрлері: ${SUBS(i).map(g=>esc(g.n)).join(" · ")}</div>`:""}</div>`).join("")+`</div>
   <div class="card"><b>Жаңа санат</b><div class="row" style="margin-top:8px"><input id="ce" placeholder="😀" style="width:64px;flex:none;text-align:center;font-size:22px"><input id="cn" placeholder="Атауы"></div><button style="margin-top:8px;width:100%" onclick="addCat()">Санат қосу</button></div>`}
 function setCat(i,f,v){const id=catId(i);if(!id)return;v=v.trim();if(!v)return;const cur=Object.assign({},S.cats.find(x=>x.id===id)||{});delete cur.id;
   if(i<BASE.length&&!cur.e){cur.e=BASE[i][0];cur.n=BASE[i][1]}cur[f]=v;w(db.collection("cats").doc(id).set(cur))}
 function addCat(){const e=txt("ce")||"📦",n=txt("cn");if(!n)return;w(db.collection("cats").doc("x"+nid()).set({e,n,t:Date.now()}))}
+/* Жоспар / Факт: әр санатқа айлық жоспар (limits коллекциясы, id "c"+нөмір) және осы айдағы нақты шығын */
+const planOf=i=>(S.lim.find(x=>x.id==="c"+i)||{}).amt||0;
+const prevMonthSpend=i=>{const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-1,1).getTime(),b=new Date(n.getFullYear(),n.getMonth(),1).getTime();return S.exp.filter(x=>x.cat===i&&x.t>=a&&x.t<b).reduce((s,x)=>s+x.amt,0)};
 function lim(){
-  return `<p class="mu">Санатқа айлық лимит қойыңыз. Асып кетсе қызылға боялады.</p>`+CATS.map((c,i)=>{
-    const l=(S.lim.find(x=>x.id==="c"+i)||{}).amt||0,sp=S.exp.filter(x=>x.cat===i&&thisM(x.t)).reduce((s,x)=>s+x.amt,0),p=l?Math.min(100,sp/l*100):0;
-    return `<div class="card"><div class="row sp"><b>${c[0]} ${c[1]}</b><span class="${l&&sp>l?"neg":"mu"}">${fmt(sp)} / ${l?fmt(l):"—"}</span></div>
-    <div class="bar"><i style="width:${p}%;${l&&sp>l?"background:var(--rd)":""}"></i></div>
-    <div class="row"><input id="l${i}" type="number" inputmode="numeric" placeholder="Лимит сомасы"><button class="g" onclick="setLim(${i})">Қою</button></div></div>`}).join("");
+  const n=new Date(),dim=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),daysLeft=dim-n.getDate()+1;
+  const fact=i=>S.exp.filter(x=>x.cat===i&&thisM(x.t)).reduce((s,x)=>s+x.amt,0);
+  const rows=CATS.map((c,i)=>({i,c,p:planOf(i),f:fact(i),g:CGROUP(i)}));
+  const pIn=S.income.reduce((s,x)=>s+(x.amt||0),0),fIn=S.inf.filter(x=>thisM(x.t)).reduce((s,x)=>s+x.amt,0);
+  const pOut=rows.reduce((s,r)=>s+r.p,0),fOut=rows.reduce((s,r)=>s+r.f,0),planned=rows.filter(r=>r.p),fPlanned=planned.reduce((s,r)=>s+r.f,0);
+  const leftPlan=pOut-fPlanned,canFill=rows.some(r=>!r.p&&prevMonthSpend(r.i)>0);
+  const row=r=>{const over=r.p&&r.f>r.p,pc=r.p?Math.min(100,r.f/r.p*100):0;
+    return `<div class="it"><div class="row sp"><span>${r.c[0]} ${esc(r.c[1])}</span><span class="${over?"neg":"mu"}" style="white-space:nowrap"><b style="color:var(--tx)">${fmt(r.f)}</b> / ${r.p?fmt(r.p):"—"}</span></div>
+    ${r.p?`<div class="bar" style="margin:6px 0 4px"><i style="width:${pc}%;${over?"background:var(--rd)":pc>85?"background:#ffa726":""}"></i></div>
+    <div class="row sp mu" style="font-size:12px"><span class="${over?"neg":""}">${over?"⚠ "+fmt(r.f-r.p)+" асып кетті":"Қалды "+fmt(r.p-r.f)}</span><span>${Math.round(r.f/r.p*100)}%</span></div>`:""}
+    <div class="row" style="margin-top:6px"><input type="number" inputmode="numeric" value="${r.p||""}" placeholder="Айлық жоспар, ₸" style="padding:7px 10px;font-size:14px" onchange="setPlan(${r.i},this.value)"></div></div>`};
+  const group=k=>{const list=rows.filter(r=>r.g===k&&(r.p||r.f)),G=GROUPS[k];if(!list.length)return"";
+    const gp=list.reduce((s,r)=>s+r.p,0),gf=list.reduce((s,r)=>s+r.f,0);
+    return `<div class="card"><div class="row sp"><b>${G.e} ${G.n}</b><span class="mu" style="font-size:13px;text-align:right">факт ${fmt(gf)}<br>жоспар ${gp?fmt(gp):"жоқ"}</span></div>${list.map(row).join("")}</div>`};
+  const empty=rows.filter(r=>!r.p&&!r.f);
+  return `<p class="mu">Әр санатқа айлық жоспар қой. Нақты шығын жоспардан асса, қызылға боялады.</p>
+  <div class="card"><b>${["Қаңтар","Ақпан","Наурыз","Сәуір","Мамыр","Маусым","Шілде","Тамыз","Қыркүйек","Қазан","Қараша","Желтоқсан"][n.getMonth()]}: жоспар мен факт</b>
+    <div class="row sp it"><span>Табыс</span><span><b class="pos">${fmt(fIn)}</b> <span class="mu">/ ${fmt(pIn)}</span></span></div>
+    <div class="row sp it"><span>Барлық шығын</span><b>${fmt(fOut)}</b></div>
+    ${pOut?`<div class="row sp it"><span>Жоспарланған санаттар <span class="mu" style="font-size:12px">(${planned.length})</span></span><span><b class="${fPlanned>pOut?"neg":""}">${fmt(fPlanned)}</b> <span class="mu">/ ${fmt(pOut)}</span></span></div>
+    <div class="row sp it"><span>Жоспар ішінде қалды</span><b class="${leftPlan<0?"neg":"pos"}">${fmt(leftPlan)}</b></div>
+    <div class="mu" style="margin-top:6px">${leftPlan>0?`Ай соңына дейін ${daysLeft} күн: күніне шамамен <b>${fmt(leftPlan/daysLeft)}</b> жұмсауға болады.`:"Жоспар таусылды — қалған күндері абай бол."}</div>`:""}
+    ${canFill?`<button class="g" style="width:100%;margin-top:10px" onclick="fillPlans()">Өткен ай бойынша толтыру</button><div class="mu" style="font-size:12px;margin-top:4px">Жоспары жоқ санаттарға өткен айдағы нақты шығынды (1 000-ға дейін дөңгелектеп) қояды.</div>`:""}
+  </div>`+group("need")+group("want")+group("save")+
+  (empty.length?`<details class="card"><summary style="cursor:pointer"><b>Жоспары жоқ санаттар (${empty.length})</b></summary>${empty.map(row).join("")}</details>`:"");
 }
+function setPlan(i,v){const a=Math.round(Number(v)||0),r=db.collection("limits").doc("c"+i);w(a>0?r.set({amt:a}):r.delete())}
+function fillPlans(){const ops=[];CATS.forEach((c,i)=>{if(planOf(i))return;const p=prevMonthSpend(i);if(p>0)ops.push(db.collection("limits").doc("c"+i).set({amt:Math.ceil(p/1000)*1000}))});if(ops.length)w(Promise.all(ops))}
 function fun(){
   const spent=S.log.reduce((s,x)=>s+x.amt,0),lf=S.budget-spent,dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
   return `<div class="card"><b>Отбасылық көңіл көтеру қоры</b><div class="big ${lf<0?"neg":"pos"}">${fmt(lf)}</div>

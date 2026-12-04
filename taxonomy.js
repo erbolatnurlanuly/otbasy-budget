@@ -118,3 +118,19 @@ window.ITAX = [
   window.ISUBS = id => ((window.ICAT(id) || {}).subs || []).map(norm);
   window.ILABEL = x => { const c = window.ICAT(x && x.icat); return c ? c.e + " " + c.n : "💰 Санатсыз" };
 })();
+
+/* Шығын түрі: need = тұрақты (міндетті), want = қалау (ауыспалы), save = жинақ/қарыз өтеу.
+   Әдепкі мәні санат id-і бойынша; пайдаланушы «Санаттар» бөлімінде өзгерте алады (cats құжатындағы g өрісі). */
+window.GROUPS = {
+  need: { e: "🏠", n: "Тұрақты", c: "#4a9a8c", d: "міндетті шығындар" },
+  want: { e: "🎈", n: "Қалау", c: "#ffa726", d: "ауыспалы шығындар" },
+  save: { e: "💰", n: "Жинақ, қарыз", c: "#7e9cf0", d: "жинақ, инвестиция, қарыз өтеу" }
+};
+window.GROUP_DEFAULT = { c0: "need", c1: "need", c2: "need", c3: "need", c4: "want", c5: "need", c6: "want", c7: "want", c8: "want",
+  xeatout: "want", xkids: "need", xcare: "need", xedu: "need", xfin: "save", xpets: "need" };
+// Санат нөмірі → "need" | "want" | "save"
+window.CGROUP = function (i) {
+  if (typeof catId !== "function") return "want";
+  const id = catId(i), doc = (typeof S !== "undefined" && S.cats || []).find(x => x.id === id);
+  return (doc && window.GROUPS[doc.g] && doc.g) || window.GROUP_DEFAULT[id] || "want";
+};
