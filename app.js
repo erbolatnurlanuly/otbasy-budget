@@ -1,4 +1,4 @@
-const TABS=[["home","🏠","Басты"],["bud","💵","Бюджет"],["debt","💳","Қарыз"],["inv","📈","Инвест"],["met","📐","Методика"],["shop","🛒","Тізім"],["note","📝","Өзгерту"],["me","🔒","Жеке"]];
+const TABS=[["home","🏠","Басты"],["bud","💵","Бюджет"],["debt","💳","Қарыз"],["inv","💼","Капитал"],["met","📐","Методика"],["shop","🛒","Тізім"],["note","📝","Өзгерту"],["me","🔒","Жеке"]];
 const BASE=[["🛒","Азық-түлік"],["🚗","Көлік"],["🏠","Үй, коммуналка"],["📱","Байланыс"],["🎁","Той, сыйлық"],["💊","Денсаулық"],["👕","Киім"],["🎈","Демалыс"],["📦","Басқа"]];
 let CATS=BASE;
 function rebuildCats(){CATS=BASE.map((c,i)=>{const o=S.cats.find(x=>x.id==="c"+i);return o?[o.e||c[0],o.n||c[1]]:c}).concat(customCats().map(x=>[x.e||"📦",x.n||"Жаңа"]))}
@@ -20,7 +20,7 @@ const thisM=t=>{const a=new Date(t),b=new Date();return a.getMonth()===b.getMont
 function sub(path,key){db.collection(path).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));if(key==="cats")rebuildCats();render()},()=>{})}
 async function init(){
   db=window.FDB;uid=db.uid;
-  sub("debts","debts");sub("methods","met");sub("mset","mset");sub("shop","shop");sub("notes","notes");sub("msec","msec");sub("cats","cats");sub("inflow","inf");sub("fundlog","log");sub("expenses","exp");sub("limits","lim");sub("deposits","dep");sub("data/users/"+uid,"mine");
+  sub("debts","debts");sub("methods","met");sub("mset","mset");sub("shop","shop");sub("notes","notes");sub("msec","msec");sub("cats","cats");sub("inflow","inf");sub("fundlog","log");sub("expenses","exp");sub("limits","lim");sub("deposits","dep");S.goals=[];S.settings=[];sub("goals","goals");sub("settings","settings");sub("data/users/"+uid,"mine");
   db.collection("income").onSnapshot(s=>{S.income=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.day-b.day);INCOME=S.income.map(x=>[x.day,x.amt,x.name]);render()},()=>{});
   db.collection("bills").onSnapshot(s=>{S.bills=s.docs.map(d=>({id:d.id,...d.data()}));BILLS=S.bills.map(x=>[x.name,x.amt]);render()},()=>{});
   db.collection("fund").doc("main").onSnapshot(d=>{if(d.exists)S.budget=d.data().budget||30000;render()},()=>{});
@@ -173,7 +173,7 @@ function debt(){
   const f=S.sub.debt,list=S.debts.filter(d=>f==="all"?ty(d)!=="owed":ty(d)===f);
   const items=["my","credit","inst","owed"].filter(k=>f==="all"?k!=="owed":k===f).map(k=>({v:S.debts.filter(d=>ty(d)===k).reduce((s,d)=>s+left(d),0),c:DC[k]}));
   return `<h1>Қарыздар</h1>`+pills("debt",[["all","Барлығы"],["credit","Несие"],["inst","Бөліп төлеу"],["my","Менің"],["owed","Маған қарыз"]])+
-  `<div class="card">${donut(items,"Қалдық",items.reduce((s,x)=>s+x.v,0))}</div>
+  `<div class="card">${donut(items,"Қалдық",items.reduce((s,x)=>s+x.v,0))}</div>${f==="all"&&window.DEBTPLAN?DEBTPLAN():""}
   <div class="card"><select id="dty" onchange="tyCh()"><option value="my">Менің қарызым</option><option value="credit">Несие</option><option value="inst">Бөліп төлеу</option><option value="owed">Маған қарыз</option></select>
   <div class="row" style="margin-top:8px"><input id="dn" placeholder="Атауы (Аға, Фокус…)"><input id="dt" type="number" inputmode="numeric" placeholder="Сома"></div>
   <div id="ex" class="row" style="margin-top:8px;display:none"><input id="dm" type="number" inputmode="numeric" placeholder="Ай саны"><input id="dr" type="number" inputmode="decimal" placeholder="Пайыз %"><select id="dk"><option value="ann">Аннуитет</option><option value="diff">Дифференциалды</option></select></div>
@@ -188,15 +188,7 @@ function debt(){
   ${m?`<div class="mu" style="margin-top:4px">Келесі айлық төлем: <b>${fmt(mp(d))}</b>${d.rate?` · ${d.rate}% · ${d.kind==="diff"?"дифф.":"аннуитет"}`:""}</div>`:""}
   <div class="row" style="margin-top:8px">${m?`<button class="g" style="width:100%" ${(d.pm||0)>=m?"disabled":""} onclick="payD('${d.id}',1)">Айлық төлем төледім</button>`:`<input id="p${d.id}" type="number" inputmode="numeric" placeholder="Сома"><button class="g" onclick="payD('${d.id}',0)">${ty(d)==="owed"?"Қайтарды":"Төледім"}</button>`}</div></div>`}).join("")||'<p class="mu">Бос.</p>');
 }
-function inv(){
-  const tot=S.dep.reduce((s,d)=>s+d.amt,0),yr=S.dep.reduce((s,d)=>s+d.amt*d.rate/100,0);
-  return `<h1>Депозиттер</h1><div class="card"><div class="mu">Салынды</div><div class="big">${fmt(tot)}</div>
-  <div class="row sp it"><span>Жылдық пайда</span><b class="pos">+${fmt(yr)}</b></div><div class="row sp it"><span>Айына шамамен</span><b class="pos">+${fmt(yr/12)}</b></div></div>
-  <div class="card"><input id="vb" placeholder="Банктің атауы"><div class="row" style="margin-top:8px"><input id="va" type="number" inputmode="numeric" placeholder="Салым сомасы"><input id="vr" type="number" inputmode="decimal" placeholder="Пайыз % (жылдық)"></div>
-  <input id="vd" type="date" style="margin-top:8px"><button style="margin-top:8px;width:100%" onclick="addDep()">Депозит қосу</button></div>`+
-  S.dep.map(d=>`<div class="card"><div class="row sp"><b>${esc(d.bank)}</b><button class="x" onclick="del('deposits','${d.id}')">✕</button></div>
-  <div class="row sp it"><span>Сома</span><b>${fmt(d.amt)}</b></div><div class="row sp it"><span>Пайыз</span><span>${d.rate}% · жылына +${fmt(d.amt*d.rate/100)}</span></div>${d.date?`<div class="row sp it"><span>Салым күні</span><span>${esc(d.date)}</span></div>`:""}</div>`).join("");
-}
+function inv(){return window.CAPITAL?CAPITAL():""}
 const dstr=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const today=()=>dstr(Date.now());
 const skey=n=>String(n).trim().toLowerCase();
