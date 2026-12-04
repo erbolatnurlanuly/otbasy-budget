@@ -333,7 +333,7 @@ function secView(){
 function met(){
   if(S.sec)return secView();
   const inc=INCOME.reduce((s,x)=>s+x[1],0);
-  return `<h1>Методикалар</h1><p class="mu">Табыс: ${fmt(inc)}. Бәрі осы сомаға автоматты есептеледі.</p>`+(S.met.length?[...S.met].sort((a,b)=>(a.ord||0)-(b.ord||0)).map(m=>m.kind==="cascade"?casc(m,inc):prio(m,inc)).join(""):'<p class="mu">Методика жоқ.</p>');
+  return `<h1>Методикалар</h1><p class="mu">Табыс: ${fmt(inc)}. Бәрі осы сомаға автоматты есептеледі.</p>`+(window.CALC?CALC():"")+(S.met.length?[...S.met].sort((a,b)=>(a.ord||0)-(b.ord||0)).map(m=>m.kind==="cascade"?casc(m,inc):prio(m,inc)).join(""):'<p class="mu">Методика жоқ.</p>');
 }
 function casc(m,inc){
   let base=inc,h="";
@@ -385,7 +385,7 @@ function incView(){const x=S.income.find(i=>i.id===S.incOpen);if(!x){S.incOpen=n
   <div class="row sp it"><span>Жоспар</span><b>${fmt(tot)}</b></div>
   <div class="row sp it"><span>Бөлінбей қалды</span><b class="${free<0?"neg":"pos"}">${fmt(free)}</b></div>
   <div class="row sp it"><span>Жұмсалды (✓, осы ай)</span><b>${fmt(dn)}</b></div>
-  <div class="mu" style="margin:6px 0">Орнына жұмсағанда галочка қой. Галочка келесі айда өзі тазарады.</div>`+
+  <div class="mu" style="margin:6px 0">Орнына жұмсағанда галочка қой. Галочка келесі айда өзі тазарады.</div>`+(window.INCSPLIT_UI?INCSPLIT_UI(x):"")+
   pl.map(p=>`<div class="row it" style="gap:8px"><input type="checkbox" style="width:22px;height:22px;flex:none" ${p.done===curM()?"checked":""} onchange="planTog('${p.id}',this.checked)"><input value="${esc(p.to)}" class="${p.done===curM()?"done":""}" onchange="planUpd('${p.id}','to',this.value)"><input type="number" inputmode="numeric" value="${p.amt||""}" style="width:96px;flex:none;text-align:right" onchange="planUpd('${p.id}','amt',Number(this.value)||0)"><button class="x" onclick="planDel('${p.id}')">✕</button></div>`).join("")+
   `<div class="row" style="margin-top:8px"><input id="pt" placeholder="Қайда: мысалы Квартира"><input id="pa" type="number" inputmode="numeric" placeholder="Сома" style="width:96px;flex:none"></div>
   <div class="chips" style="margin-top:8px;flex-wrap:wrap">${sg.map(n=>`<button class="chip" data-n="${esc(n)}" onclick="$('#pt').value=this.dataset.n">${esc(n)}</button>`).join("")}</div>

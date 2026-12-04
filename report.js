@@ -44,12 +44,11 @@
     { n: "3-деңгей", t: "Капитал жинап жүрсің", min: 50, steps: ["Пассивті табыс көздерін көбейт: депозит, жалға беру, кәсіп.", "Тұрақты шығындарды қайта қарап, 10%-ын қысқартуға тырыс.", "Отбасының ұзақ мерзімді жоспарын жаса: үй, балалардың оқуы."] },
     { n: "4-деңгей", t: "Қаржылық еркіндік", min: 80, steps: ["Активтерді әртүрлі салаға бөл.", "Бюджетті жүргізуді тоқтатпа — жүйе жұмыс істей берсін.", "Отбасылық қаржы жоспарын жыл сайын жаңартып отыр."] }
   ];
-  function whereCard(cur, off) {
-    if (!window.GROUPS || !window.CGROUP) return "";
+  // Табыстың тұрақты / қалау / жинақ бөлінісі (айлық есеп, калькулятор, талдау мәтіні қолданады)
+  function computeSplit(cur) {
     const g = { need: 0, want: 0, save: 0 };
     cur.exp.forEach(x => { g[CGROUP(x.cat)] += x.amt || 0 });
     const planned = sum(S.income, x => x.amt || 0), useFact = cur.inn > 0, base = useFact ? cur.inn : planned;
-    if (!base) return `<div class="card"><b>🧭 Табысым неге кетті</b><div class="mu" style="margin-top:6px">Табыс енгізілмеген. Басты бетте табыс көздерін қосса, мұнда бөлінісі көрінеді.</div></div>`;
     // Міндетті төлемдер шығын ретінде жазылмауы мүмкін: басты беттегі «Тұрақты шығындар» мен
     // несие/бөліп төлеудің айлық төлемін де ескереміз (екі рет санамау үшін — үлкенін аламыз).
     const bills = sum(S.bills, x => x.amt || 0);
@@ -57,8 +56,18 @@
     const addNeed = Math.max(0, bills - g.need), addSave = Math.max(0, debtPay - g.save);
     g.need += addNeed; g.save += addSave;
     const rest = base - g.need - g.want - g.save, saved = g.save + Math.max(0, rest);
-    const P = v => Math.round(v / base * 100);
+    const P = v => base ? Math.round(v / base * 100) : 0;
     const sp = rest < 0 ? 0 : P(saved);
+    let li = 0; LEVELS.forEach((L, k) => { if (sp >= L.min) li = k });
+    return { g, base, useFact, bills, debtPay, addNeed, addSave, rest, saved, P, sp, li, pct: { need: P(g.need), want: P(g.want), save: sp } };
+  }
+  window.REPORT_DATA = off => { const M = monthOf(off); return { M, ...data(M), split: computeSplit(data(M)), MONTHS } };
+  window.REPORT_LEVELS = LEVELS;
+
+  function whereCard(cur, off) {
+    if (!window.GROUPS || !window.CGROUP) return "";
+    const { g, base, useFact, bills, debtPay, addNeed, addSave, rest, saved, P, sp } = computeSplit(cur);
+    if (!base) return `<div class="card"><b>🧭 Табысым неге кетті</b><div class="mu" style="margin-top:6px">Табыс енгізілмеген. Басты бетте табыс көздерін қосса, мұнда бөлінісі көрінеді.</div></div>`;
     let li = 0; LEVELS.forEach((L, k) => { if (sp >= L.min) li = k });
     const L = LEVELS[li], next = LEVELS[li + 1];
     const parts = [["need", g.need], ["want", g.want], ["save", saved]].filter(p => p[1] > 0);
@@ -114,6 +123,12 @@
   }
 
   window.REPORT = function () {
+    const mode = S.rmode || "m";
+    const modePills = `<div class="pills" style="margin-bottom:10px"><button class="${mode === "m" ? "" : "g"}" onclick="S.rmode='m';render()">Ай</button><button class="${mode === "y" ? "" : "g"}" onclick="S.rmode='y';render()">Жыл</button></div>`;
+    if (mode === "y" && window.YEAR) return modePills + YEAR();
+    return modePills + REPORT_MONTH();
+  };
+  function REPORT_MONTH() {
     const off = S.rm || 0, M = monthOf(off), P = monthOf(off - 1), cur = data(M), prev = data(P);
     const now = Date.now(), dim = new Date(M.y, M.m + 1, 0).getDate();
     const daysPassed = off === 0 ? new Date().getDate() : dim;
@@ -204,6 +219,7 @@
             <div style="font-size:11px;margin-top:4px;${k === 5 ? "font-weight:700" : "color:var(--mu)"}">${SHORT[t.T.m]}</div></div>`).join("")}
         </div>
         <div class="row mu" style="gap:14px;font-size:12px;margin-top:8px"><span>▮ шығын</span><span style="color:#4dd0e1">▮ кіріс</span><span>Айды басып ашуға болады</span></div>
-      </div>`;
-  };
+      </div>
+      ${window.AICARD ? AICARD(off) : ""}`;
+  }
 })();
