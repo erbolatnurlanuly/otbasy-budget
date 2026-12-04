@@ -83,7 +83,7 @@
             <i style="display:block;width:34%;height:${r.inn / mx * 100}%;min-height:${r.inn ? 2 : 0}px;background:#4dd0e1;border-radius:3px 3px 0 0"></i></div>
           <div style="font-size:10px;margin-top:3px;color:var(--mu)">${S3[r.m]}</div></div>`).join("")}</div>
         <div class="row mu" style="gap:14px;font-size:12px;margin-top:6px"><span style="color:var(--ac)">▮ шығын</span><span style="color:#4dd0e1">▮ кіріс</span><span>айды басып ашуға болады</span></div>
-        <div style="margin-top:10px">${act.map(r => `<div class="row sp" style="font-size:14px;padding:4px 0;border-bottom:1px solid var(--bd)"><span>${r.R.MONTHS[r.m]}</span><span><b>${fmt(r.out)}</b>${r.inn ? ` <span class="pos" style="font-size:12px">+${fmt(r.inn)}</span>` : ""}</span></div>`).join("")}</div></div>
+        <div style="margin-top:10px">${act.filter(r => r.out || r.inn).map(r => `<div class="row sp" style="font-size:14px;padding:4px 0;border-bottom:1px solid var(--bd)"><span>${r.R.MONTHS[r.m]}</span><span><b>${fmt(r.out)}</b>${r.inn ? ` <span class="pos" style="font-size:12px">+${fmt(r.inn)}</span>` : ""}</span></div>`).join("")}</div></div>
       ${cats.length ? `<div class="card"><b>Жыл бойы санаттар</b>${cats.map(([c, v]) => `<div class="row sp it"><span>${cat(Number(c))[0]} ${esc(cat(Number(c))[1])} <span class="mu" style="font-size:12px">${Math.round(v / tOut * 100)}%</span></span><b>${fmt(v)}</b></div>`).join("")}</div>` : ""}`;
   };
 
