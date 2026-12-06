@@ -1,10 +1,8 @@
 /* Отбасылық бюджет — минималист стиль, қызыл мен алтын, қазақы ою (қошқар мүйіз) */
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
-  --bg:#faf6f0;--card:#ffffff;--tx:#2b1b18;--mu:#8c7d76;--ac:#9e1b32;--ac2:#f7e9e6;--gold:#c59a2a;--gold2:#f6edd5;
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#ffffff;--field:#f6f1ec;--card:#ffffff;--tx:#2b1b18;--mu:#8c7d76;--ac:#9e1b32;--ac2:#f7e9e6;--gold:#c59a2a;--gold2:#f6edd5;
   --bd:#efe5dc;--rd:#d0342c;--pos:#2e7d5b;--sh:0 1px 2px rgba(60,20,10,.04),0 6px 20px rgba(60,20,10,.05);
   --orn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24' viewBox='0 0 64 24' fill='none' stroke='%23c59a2a' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M32 22C32 12 24 4 16 6C9 8 9 16 15 17C19 18 21 14 18 12'/%3E%3Cpath d='M32 22C32 12 40 4 48 6C55 8 55 16 49 17C45 18 43 14 46 12'/%3E%3Cpath d='M0 22C0 15 5 11 9 12M64 22C64 15 59 11 55 12'/%3E%3Cpath d='M29 22h6'/%3E%3C/svg%3E")}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14100f;--card:#1f1817;--tx:#f3ebe6;--mu:#a5958d;--ac:#e2575c;--ac2:#3a2324;--gold:#d8b14a;--gold2:#3a3020;--bd:#322827;--rd:#ff6b5e;--pos:#5cc492;--sh:none}}
-:root[data-theme="dark"]{--bg:#14100f;--card:#1f1817;--tx:#f3ebe6;--mu:#a5958d;--ac:#e2575c;--ac2:#3a2324;--gold:#d8b14a;--gold2:#3a3020;--bd:#322827;--rd:#ff6b5e;--pos:#5cc492;--sh:none}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:92px;-webkit-font-smoothing:antialiased}
@@ -18,8 +16,8 @@ details.card>summary{list-style:none}
 .mu{color:var(--mu);font-size:13px}
 .big{font-size:30px;font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 b,.big{font-variant-numeric:tabular-nums}
-textarea{width:100%;min-height:150px;padding:12px;border:1px solid transparent;border-radius:14px;background:var(--bg);color:var(--tx);font:inherit;resize:vertical}
-input,select{width:100%;padding:11px 12px;border:1px solid transparent;border-radius:12px;background:var(--bg);color:var(--tx);font:inherit;min-width:0}
+textarea{width:100%;min-height:150px;padding:12px;border:1px solid transparent;border-radius:14px;background:var(--field);color:var(--tx);font:inherit;resize:vertical}
+input,select{width:100%;padding:11px 12px;border:1px solid transparent;border-radius:12px;background:var(--field);color:var(--tx);font:inherit;min-width:0}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);background:var(--card)}
 button{border:0;border-radius:14px;padding:11px 16px;background:var(--ac);color:#fff;font:inherit;font-weight:650;cursor:pointer;transition:transform .1s}
 button.g{background:var(--ac2);color:var(--ac)}
@@ -37,7 +35,7 @@ nav button.on::after{content:"";width:18px;height:3px;border-radius:2px;backgrou
 .pills button{white-space:nowrap;border-radius:999px;padding:8px 16px;font-size:15px}
 .pills button.g{background:transparent;color:var(--mu);box-shadow:inset 0 0 0 1px var(--bd)}
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-.chip{background:var(--bg);color:var(--tx);border:1px solid transparent;border-radius:14px;padding:10px 2px;font-size:22px;line-height:1.2;font-weight:500}
+.chip{background:var(--field);color:var(--tx);border:1px solid transparent;border-radius:14px;padding:10px 2px;font-size:22px;line-height:1.2;font-weight:500}
 .chip small{font-size:11px;font-weight:500;color:var(--mu)}
 .chip.on{border-color:var(--gold);background:var(--gold2)}
 .chip.on small{color:var(--tx)}
@@ -79,3 +77,28 @@ nav button.on::after{content:"";width:18px;height:3px;border-radius:2px;backgrou
 .tile{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:18px 14px;text-align:left;color:var(--tx);box-shadow:var(--sh);display:flex;flex-direction:column;gap:10px;font-weight:650}
 .tile svg{width:28px;height:28px;stroke:var(--ac);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tile small{color:var(--mu);font-weight:400;font-size:12px}
+/* Негізгі қойындылар (сегмент) мен астындағы сүзгілер (кішкене чиптер) — бір-бірінен анық ерекшеленеді */
+.seg{display:flex;gap:2px;background:var(--field);border-radius:14px;padding:4px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;background:transparent;color:var(--mu);padding:9px 10px;border-radius:11px;font-size:14px;font-weight:650;white-space:nowrap}
+.seg button.on{background:#fff;color:var(--ac);box-shadow:0 1px 2px rgba(60,20,10,.08),0 2px 8px rgba(60,20,10,.08)}
+.pills button{font-size:13px;padding:6px 13px;font-weight:600}
+.pills button:not(.g){background:var(--gold2);color:#5a4210;box-shadow:inset 0 0 0 1.5px var(--gold)}
+/* Apple Wallet сияқты қабатталған карталар */
+.wallet{position:relative;margin:2px 0 12px}
+.wallet .bcard{position:absolute;left:0;right:0;width:100%;max-width:none;aspect-ratio:1.586;transition:top .25s ease;box-shadow:0 -2px 10px rgba(0,0,0,.08),0 8px 22px rgba(0,0,0,.16)}
+.wallet .bcard .bv{font-size:20px}
+.wallet .bcard.front .bv{font-size:24px}
+/* 🛒 Дүкен */
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.ptile{position:relative;background:var(--field);color:var(--tx);border-radius:16px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:550;border:1.5px solid transparent}
+.ptile .pe{font-size:34px;line-height:1.1}
+.ptile .pn{font-size:12.5px;line-height:1.2;text-align:center}
+.ptile .pp{font-size:11px;color:var(--mu);font-weight:500}
+.ptile.in{background:var(--gold2);border-color:var(--gold)}
+.ptile .pq{position:absolute;top:6px;right:6px;min-width:22px;height:22px;border-radius:11px;background:var(--ac);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.ptile:active{transform:scale(.95)}
+.cartbar{position:fixed;left:16px;right:16px;bottom:calc(78px + env(safe-area-inset-bottom,0px));max-width:528px;margin:0 auto;z-index:6;padding:14px;border-radius:18px;font-size:15px;box-shadow:0 10px 24px rgba(110,15,30,.3)}
+.stepper{display:flex;align-items:center;gap:2px;background:var(--field);border-radius:12px;flex:none}
+.stepper button{background:transparent;color:var(--ac);padding:6px 10px;font-size:18px;line-height:1}
+.stepper b{min-width:18px;text-align:center;font-size:14px}

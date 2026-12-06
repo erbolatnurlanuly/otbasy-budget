@@ -51,14 +51,14 @@
       <div class="mu" style="font-size:13px">${M[method][1]} Қалғандарына тек ең аз төлемді төлей бер.</div>
       <div class="row sp it"><span>Жалпы қалдық</span><b class="neg">${fmt(total)}</b></div>
       <div class="row sp it"><span>Өтелді</span><b>${all ? Math.round(paid / all * 100) : 0}%</b></div>
-      ${bar(all ? paid / all * 100 : 0)}
+      ${bar(all ? paid / all * 100 : 0, pcol(all ? paid / all : 0, true))}
       <div class="row sp it"><span>Айлық міндетті төлем</span><b>${fmt(mins)}</b></div>
       <label class="mu" style="display:block;font-size:13px;margin-top:8px">Айына қосымша қанша сала аласың?
         <input type="number" inputmode="numeric" value="${extra || ""}" placeholder="мысалы 20000" onchange="DEBTSET('extra',Math.max(0,Math.round(Number(this.value)||0)))" style="margin-top:4px"></label>
       <div style="margin-top:10px">${sorted.map((d, k) => {
         const p = tp(d) ? (d.paid || 0) / tp(d) * 100 : 0, pm = sim && sim.payoff[d.id];
         return `<div class="it"><div class="row sp"><span><b>${k + 1}.</b> ${esc(d.name)}${k === 0 ? ` <span class="tag">алдымен</span>` : ""}</span><b class="neg">${fmt(left(d))}</b></div>
-          ${bar(p)}
+          ${bar(p, pcol(p / 100, true))}
           <div class="row sp mu" style="font-size:12px"><span>${Math.round(p)}% өтелді${minPay(d) ? " · айына " + fmt(minPay(d)) : ""}</span><span>${pm ? "≈ " + inMonths(pm) : ""}</span></div>
           <div class="row" style="margin-top:4px;gap:6px"><span class="mu" style="font-size:12px;flex:none">Пайыз, %</span><input type="number" inputmode="decimal" value="${d.rate || ""}" placeholder="0" style="padding:5px 8px;font-size:13px;max-width:90px" onchange="w(db.collection('debts').doc('${d.id}').update({rate:Number(this.value)||0}))"></div></div>`;
       }).join("")}</div>
@@ -98,7 +98,7 @@
       <div class="row sp it"><span>Айлық шығын (шамамен)</span><b>${fmt(sp.v)}</b></div>
       <div class="row sp it"><span>Мақсат · ${months} ай</span><b>${fmt(target)}</b></div>
       <div class="row sp it"><span>Жиналды</span><b class="pos">${fmt(saved)}</b></div>
-      ${bar(target ? saved / target * 100 : 0, saved >= target && target ? "var(--ac)" : "#7e9cf0")}
+      ${bar(target ? saved / target * 100 : 0, pcol(target ? saved / target : 0, true))}
       <div class="mu" style="font-size:13px">${!saved ? "Төмендегі активтің қасына 🛟 белгісін қойсаң, ол қорға есептеледі."
         : saved >= target ? "✅ Қор толық жиналды!" : `Қазір <b>${covers.toFixed(1)} айға</b> жетеді. Мақсатқа дейін ${fmt(target - saved)} қалды.`}</div>
       <div class="mu" style="font-size:11px;margin-top:4px">Айлық шығын: соңғы 3 айдың жазылған шығыны (${fmt(sp.rec)}) мен міндетті төлемдердің (${fmt(sp.oblig)}) үлкені.</div>
@@ -113,7 +113,7 @@
         let per = "";
         if (g.due && rest > 0) { const d = new Date(g.due); const m = (d.getFullYear() - today.getFullYear()) * 12 + d.getMonth() - today.getMonth(); per = m > 0 ? `айына ${fmt(rest / m)} салу керек · ${m} ай` : "мерзімі өтті"; }
         return `<div class="it"><div class="row sp"><span>${esc(g.e || "🎯")} <b>${esc(g.n)}</b></span><button class="x" onclick="GOALDEL('${g.id}')">✕</button></div>
-          ${bar(p, p >= 100 ? "var(--ac)" : "#ffa726")}
+          ${bar(p, pcol(p / 100, true))}
           <div class="row sp mu" style="font-size:12px"><span><b style="color:var(--tx)">${fmt(g.saved || 0)}</b> / ${fmt(g.target || 0)} · ${Math.round(p)}%</span><span>${g.due ? g.due.split("-").reverse().join(".") : ""}</span></div>
           ${p >= 100 ? `<div class="pos" style="font-size:13px">✅ Мақсатқа жеттің!</div>` : per ? `<div class="mu" style="font-size:12px">${per}</div>` : ""}
           <div class="row" style="margin-top:6px;gap:6px"><input id="ga_${g.id}" type="number" inputmode="numeric" placeholder="Сома" style="padding:6px 10px;font-size:14px"><button class="g" style="padding:6px 10px;font-size:14px;white-space:nowrap;flex:none" onclick="GOALADD('${g.id}',1)">+ Салдым</button><button class="g" style="padding:6px 10px;font-size:14px;white-space:nowrap;flex:none" onclick="GOALADD('${g.id}',-1)">− Алдым</button></div></div>`;

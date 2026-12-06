@@ -201,7 +201,7 @@
       <div class="card"><b>Санаттар бойынша</b>
         ${cats.length ? cats.map(x => `<div class="it">
           <div class="row sp"><span>${x.c[0]} ${esc(x.c[1])} <span class="mu" style="font-size:12px">${cur.out ? Math.round(x.v / cur.out * 100) : 0}%</span></span><b>${fmt(x.v)}</b></div>
-          <div class="bar" style="margin:6px 0 4px"><i style="width:${x.v / maxCat * 100}%;background:${x.l && x.v > x.l ? "var(--rd)" : COL[x.i % COL.length]}"></i></div>
+          <div class="bar" style="margin:6px 0 4px"><i style="width:${x.v / maxCat * 100}%;background:${x.l ? pcol(x.v / x.l) : COL[x.i % COL.length]}"></i></div>
           <div class="row sp mu" style="font-size:12px"><span>${x.l ? `Жоспар ${fmt(x.l)} · ${Math.round(x.v / x.l * 100)}%` : ""}</span><span>${change(x.v, x.pv, true)}${x.pv ? ` · бұрын ${fmt(x.pv)}` : ""}</span></div>
           ${subRows(cur.exp.filter(e => e.cat === x.i))}</div>`).join("")
           : '<div class="mu" style="margin-top:6px">Бұл айда шығын жазылмаған.</div>'}

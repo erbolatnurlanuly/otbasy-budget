@@ -55,23 +55,27 @@
 
   /* Басты беттің жоғарғы бөлігі */
   window.HOMEHEAD = function () {
-    const list = accs(), total = list.reduce((s, a) => s + ACC_BAL(a), 0), photo = setting("photo").img;
+    const list = accs(), photo = setting("photo").img;
     const n = new Date(), mo = x => { const d = new Date(x.t); return d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear() };
     const out = S.exp.filter(mo).reduce((s, x) => s + (x.amt || 0), 0), inn = S.inf.filter(mo).reduce((s, x) => s + (x.amt || 0), 0);
     const hero = `<div class="hero${photo ? " photo" : ""}"${photo ? ` style="background-image:url('${photo}')"` : ""}>
       ${photo ? "" : `<div class="band t"></div><div class="band b"></div><div style="position:absolute;inset:0;background:url(&quot;${ORN}&quot;) center/64px 24px"></div>`}
-      <div class="t1">${list.length ? "Барлық карталарда" : "Отбасылық бюджет"}</div>
-      <div class="t2">${list.length ? fmt(total) : esc((members().map(m => m.name).join(" & ")) || "Отбасы")}</div>
+      <div class="t1">Отбасылық бюджет</div>
+      <div class="t2">${esc((members().map(m => m.name).join(" & ")) || "Отбасы")}</div>
       <div class="t3">Осы ай: шығын ${fmt(out)}${inn ? " · кіріс +" + fmt(inn) : ""}</div>
     </div>`;
-    const cards = `<div class="cards">${list.map(a => {
-      const b = bankOf(a), v = ACC_BAL(a);
-      return `<div class="bcard" style="background:${b.g}" onclick="ACC_OPEN('${a.id}')">
-        <div class="row sp"><span class="bn">${esc(a.name || b.n)}</span><span class="chipi"></span></div>
-        <div><div class="bv">${fmt(v)}</div><div class="bo">${a.owner && window.MEMBER_NAME ? esc(MEMBER_NAME(a.owner)) : ""}</div></div></div>`;
-    }).join("")}<div class="bcard add" onclick="ACC_OPEN('new')">＋ Карта қосу</div></div>`;
-    const empty = `<button class="g" style="width:100%;margin:-2px 0 14px;padding:14px;border-radius:18px" onclick="ACC_OPEN('new')">💳 ＋ Карта қосу <span style="font-weight:400;opacity:.8">— Kaspi, Halyk… қалдығын көру үшін</span></button>`;
-    return hero + (list.length ? cards : empty) + (S.accOpen ? accSheet() : "");
+    // Apple Wallet сияқты: карталар бірінің үстіне бірі қабатталады, таңдалғаны алдыңғы жақта толық көрінеді
+    const sel = list.some(a => a.id === S.wsel) ? S.wsel : (list[list.length - 1] || {}).id;
+    const ordered = [...list.filter(a => a.id !== sel), ...list.filter(a => a.id === sel)];
+    const STEP = 58, h = `calc((min(100vw, 560px) - 32px) / 1.586 + ${(ordered.length - 1) * STEP}px)`;
+    const wallet = `<div class="wallet" style="height:${h}">${ordered.map((a, k) => {
+      const b = bankOf(a), v = ACC_BAL(a), front = a.id === sel;
+      return `<div class="bcard${front ? " front" : ""}" style="background:${b.g};top:${k * STEP}px;z-index:${k + 1}" onclick="${front ? `ACC_OPEN('${a.id}')` : `S.wsel='${a.id}';render()`}">
+        <div class="row sp"><span class="bn">${esc(a.name || b.n)}</span><span class="bv">${fmt(v)}</span></div>
+        <div class="row sp" style="align-items:flex-end"><span class="bo">${a.owner && window.MEMBER_NAME ? esc(MEMBER_NAME(a.owner)) : "Ортақ"}</span><span class="chipi"></span></div></div>`;
+    }).join("")}</div>`;
+    const addBtn = `<button class="g" style="width:100%;margin:${list.length ? "0" : "-2px"} 0 14px;padding:12px;border-radius:16px" onclick="ACC_OPEN('new')">＋ Карта қосу${list.length ? "" : ` <span style="font-weight:400;opacity:.8">— Kaspi, Halyk… қалдығын көру үшін</span>`}</button>`;
+    return hero + (list.length ? wallet : "") + addBtn + (S.accOpen ? accSheet() : "");
   };
 
   /* Карта қосу / өзгерту терезесі */

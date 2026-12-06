@@ -11,6 +11,8 @@ const COL=["#4a9a8c","#ffa726","#ff7043","#ffd54f","#7e9cf0","#c78bd9","#4dd0e1"
 let INCOME=[],BILLS=[],db=null,uid=null;
 const S={tab:"home",met:[],mset:[],sub:{bud:"exp",debt:"all"},cat:0,debts:[],shop:[],notes:[],msec:[],incOpen:null,cats:[],inf:[],mode:"out",edit:null,per:"month",ad:null,at:null,sec:null,log:[],mine:[],income:[],bills:[],exp:[],lim:[],dep:[],budget:30000};
 const $=s=>document.querySelector(s);
+/* Жолақ түсі біртіндеп өзгереді: good=false — көп болса жаман (жасыл → сары → қызыл), good=true — көп болса жақсы (қызыл → жасыл) */
+const pcol=(p,good)=>{p=Math.max(0,Math.min(1,p||0));const h=Math.round(good?p*130:130-130*p);return `hsl(${h} 62% 45%)`};
 const fmt=n=>Math.round(n).toLocaleString("ru-RU")+" ₸";
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -26,7 +28,7 @@ async function init(){
   db.collection("fund").doc("main").onSnapshot(d=>{if(d.exists)S.budget=d.data().budget||30000;render()},()=>{});
   render();
 }
-function pills(t,l){return `<div class="pills">${l.map(([k,n])=>`<button class="${S.sub[t]===k?"":"g"}" onclick="sub2('${t}','${k}')">${n}</button>`).join("")}</div>`}
+function pills(t,l){return `<div class="seg">${l.map(([k,n])=>`<button class="${S.sub[t]===k?"on":""}" onclick="sub2('${t}','${k}')">${n}</button>`).join("")}</div>`}
 const sub2=(t,k)=>{S.sub[t]=k;render()};
 function donut(items,label,total){let a=0;const t=items.reduce((s,x)=>s+x.v,0)||1,g=items.filter(x=>x.v>0).map(x=>{const s=a;a+=x.v/t*100;return `${x.c} ${s}% ${a}%`}).join(",");
   return `<div class="dn" style="background:${g?`conic-gradient(${g})`:"var(--ac2)"}"><div><div class="mu">${label}</div><b style="font-size:19px">${fmt(total)}</b></div></div>`}
@@ -60,11 +62,11 @@ function home(){
   <div class="card"><b>Тұрақты шығындар</b>${S.bills.map(b=>`<div class="row sp it"><span>${esc(b.name)}</span><span>${fmt(b.amt)} <button class="x" onclick="del('bills','${b.id}')">✕</button></span></div>`).join("")}
   <div class="row" style="margin-top:8px"><input id="bn" placeholder="Атауы"><input id="ba" type="number" inputmode="numeric" placeholder="Сома"></div><button style="margin-top:8px;width:100%" onclick="addBill()">Шығын қосу</button></div>`;
 }
-function bud(){const s=S.sub.bud;return `<h1>Бюджет</h1>`+pills("bud",[["exp","Шығындар"],["rep","📊 Есеп"],["lim","Жоспар"],["fund","Қор"],["cats","Санаттар"]])+(s==="exp"?exp():s==="rep"?(window.REPORT?REPORT():""):s==="lim"?lim():s==="cats"?catsV():fun())}
+function bud(){const s=S.sub.bud;return `<h1>Бюджет</h1>`+pills("bud",[["exp","Шығындар"],["rep","Есеп"],["lim","Жоспар"],["fund","Қор"],["cats","Санаттар"]])+(s==="exp"?exp():s==="rep"?(window.REPORT?REPORT():""):s==="lim"?lim():s==="cats"?catsV():fun())}
 function hm(t){const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
 const fdm=t=>{const d=new Date(t);return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0")+" "+hm(t)};
 function editBox(x){const k=x.k,id=x.id;
-  return `<div style="background:var(--bg);border-radius:10px;padding:10px;margin:6px 0">
+  return `<div style="background:var(--field);border-radius:14px;padding:10px;margin:6px 0">
   <input value="${esc(x.note||"")}" placeholder="Атауы" onchange="upd('${k}','${id}','note',this.value)">
   <div class="row" style="margin-top:8px"><input type="number" inputmode="numeric" value="${x.amt}" onchange="upd('${k}','${id}','amt',Number(this.value)||0)">${k==="expenses"?`<select onchange="setExpCat('${id}',Number(this.value))">${CATS.map((c,i)=>`<option value="${i}" ${x.cat===i?"selected":""}>${c[0]} ${esc(c[1])}</option>`).join("")}</select>`:""}</div>
   ${k==="inflow"&&window.ITAX?`<select style="margin-top:8px" onchange="setIncCat('${id}',this.value)"><option value="">💰 Санатсыз</option>${ITAX.map(c=>`<option value="${c.id}" ${x.icat===c.id?"selected":""}>${c.e} ${esc(c.n)}</option>`).join("")}</select>
@@ -139,7 +141,7 @@ function lim(){
   const leftPlan=pOut-fPlanned,canFill=rows.some(r=>!r.p&&prevMonthSpend(r.i)>0);
   const row=r=>{const over=r.p&&r.f>r.p,pc=r.p?Math.min(100,r.f/r.p*100):0;
     return `<div class="it"><div class="row sp"><span>${r.c[0]} ${esc(r.c[1])}</span><span class="${over?"neg":"mu"}" style="white-space:nowrap"><b style="color:var(--tx)">${fmt(r.f)}</b> / ${r.p?fmt(r.p):"—"}</span></div>
-    ${r.p?`<div class="bar" style="margin:6px 0 4px"><i style="width:${pc}%;${over?"background:var(--rd)":pc>85?"background:#ffa726":""}"></i></div>
+    ${r.p?`<div class="bar" style="margin:6px 0 4px"><i style="width:${pc}%;background:${pcol(r.f/r.p)}"></i></div>
     <div class="row sp mu" style="font-size:12px"><span class="${over?"neg":""}">${over?"⚠ "+fmt(r.f-r.p)+" асып кетті":"Қалды "+fmt(r.p-r.f)}</span><span>${Math.round(r.f/r.p*100)}%</span></div>`:""}
     <div class="row" style="margin-top:6px"><input type="number" inputmode="numeric" value="${r.p||""}" placeholder="Айлық жоспар, ₸" style="padding:7px 10px;font-size:14px" onchange="setPlan(${r.i},this.value)"></div></div>`};
   const group=k=>{const list=rows.filter(r=>r.g===k&&(r.p||r.f)),G=GROUPS[k];if(!list.length)return"";
@@ -162,7 +164,7 @@ function fillPlans(){const ops=[];CATS.forEach((c,i)=>{if(planOf(i))return;const
 function fun(){
   const spent=S.log.reduce((s,x)=>s+x.amt,0),lf=S.budget-spent,dim=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).getDate();
   return `<div class="card"><b>Отбасылық көңіл көтеру қоры</b><div class="big ${lf<0?"neg":"pos"}">${fmt(lf)}</div>
-  <div class="bar"><i style="width:${Math.min(100,spent/S.budget*100||0)}%"></i></div>
+  <div class="bar"><i style="width:${Math.min(100,spent/S.budget*100||0)}%;background:${pcol(spent/S.budget)}"></i></div>
   <div class="mu">Айлық қор: ${fmt(S.budget)} · күніне ~${fmt(S.budget/dim)}</div>
   <div class="row" style="margin-top:8px"><input id="bg" type="number" inputmode="numeric" placeholder="Жаңа айлық сома"><button class="g" onclick="setBudget()">Өзгерту</button></div></div>
   <div class="card"><div class="row"><input id="fn" placeholder="Не үшін"><input id="fa" type="number" inputmode="numeric" placeholder="Сома"></div>
@@ -182,7 +184,7 @@ function debt(){
   <div class="row" style="margin-top:8px"><label class="mu" style="flex:1;font-size:12px">Алған күні<input id="dd1" type="date" value="${today()}"></label><label class="mu" style="flex:1;font-size:12px">Беру күні<input id="dd2" type="date"></label></div><button style="margin-top:8px;width:100%" onclick="addDebt()">Қосу</button></div>`+
   (list.map(d=>{const L=left(d),t=tp(d),p=Math.min(100,d.paid/t*100||0),m=d.months;
   return `<div class="card"><div class="row sp"><span class="row"><i style="width:12px;height:12px;border-radius:4px;background:${DC[ty(d)]}"></i><b>${esc(d.name)}</b></span><span class="row">${m?`<span class="tag">${d.pm||0}/${m}</span>`:`<span class="mu">${DT[ty(d)]}</span>`}<button class="x" onclick="del('debts','${d.id}')">✕</button></span></div>
-  <div class="bar"><i style="width:${p}%"></i></div>
+  <div class="bar"><i style="width:${p}%;background:${pcol(p/100,true)}"></i></div>
   ${dstat(d,L)}<input value="${esc(d.note||"")}" placeholder="📝 Не үшін алдым / бердім" style="margin-top:6px" onchange="setDF('${d.id}','note',this.value)">
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${[["taken","Алған күні"],["due","Беру күні"],["paidDate","Берілді"]].map(([f,l])=>`<label class="mu" style="font-size:11px">${l}<input type="date" value="${d[f]||""}" style="padding:6px;font-size:13px" onchange="setDF('${d.id}','${f}',this.value)"></label>`).join("")}</div>
   <div class="row sp mu"><span>Жалпы: ${fmt(t)}</span><span>Қалды: <b class="${L?"neg":"pos"}">${fmt(L)}</b></span></div>
@@ -215,7 +217,7 @@ function shopRow(s,pm){const p=s.price||pm[skey(s.name)]||0,q=qn(s);
   ${q>1&&p?`<div class="mu" style="margin-left:30px">${q} × ${fmt(p)} = <b>${fmt(q*p)}</b></div>`:""}</div>`}
 function setQty(id,v){const s=S.shop.find(x=>x.id===id);if(!s)return;const u={qty:Math.max(1,Math.round(Number(v))||1)};w(Promise.all([db.collection("shop").doc(id).update(u),syncExp({...s,...u})]))}
 function parseQty(s){const m=s.match(/^(.*?)\s*(?:[x×*]\s*(\d+)|(\d+)\s*(?:дана|данa|шт\.?|штук[а]?|х|x|×))$/i);return m&&m[1].trim()?{n:m[1].trim(),q:Number(m[2]||m[3])||1}:{n:s,q:0}}
-function shop(){
+function shop(){if(window.STORE)return STORE();
   const pm=prices(),todo=S.shop.filter(s=>!s.done),done=S.shop.filter(s=>s.done),days={};
   done.forEach(s=>{(days[dayOf(s)]=days[dayOf(s)]||[]).push(s)});
   const planned=todo.reduce((a,s)=>a+lineT(s,pm),0);
@@ -322,7 +324,7 @@ function secView(){
     m.map(x=>`<div class="row sp it"><span>${cat(x.cat)[0]} ${esc(x.note||cat(x.cat)[1])}<div class="mu">${fdm(x.t)}${x.cm?" · 💬 "+esc(x.cm.slice(0,40)):""}</div></span><b>${fmt(x.amt)}</b></div>`).join("")+(m.length?"":'<span class="mu">Осы айда жазба жоқ. Тізімнен «алдым» деп белгілесең, өзі осында түседі.</span>')+`</div>`}
   if(kind==="trip"){const g=d.goal||0,p=Math.min(100,tot/(g||1)*100);
     auto=`<div class="card"><b>Демалыс жоспары</b><div class="row" style="margin-top:8px"><input id="tg" type="number" inputmode="numeric" placeholder="Мақсат сома ₸" value="${g||""}" onchange="secSave({goal:Number(this.value)||0})"></div>
-    <div class="bar"><i style="width:${p}%"></i></div><div class="row sp mu"><span>Жиналды: ${fmt(tot)}</span><span>${g?"Қалды: "+fmt(Math.max(0,g-tot)):""}</span></div>
+    <div class="bar"><i style="width:${p}%;background:${pcol(p/100,true)}"></i></div><div class="row sp mu"><span>Жиналды: ${fmt(tot)}</span><span>${g?"Қалды: "+fmt(Math.max(0,g-tot)):""}</span></div>
     <textarea style="min-height:90px;margin-top:8px" placeholder="Қайда, қашан, кіммен, не істейміз…" onchange="secSave({plan:this.value})">${esc(d.plan||"")}</textarea></div>`}
   return `<button class="g" onclick="S.sec=null;render()">← Артқа</button><h1 style="margin-top:12px">${esc(n)}</h1><div class="mu" style="margin-bottom:10px">Осы ай бөлінген сома: <b>${fmt(a)}</b></div>${auto}
   <div class="card"><b>${kind==="par"?"Берілгендер":kind==="fund"?"Қайда бөлдім":"Жазбалар"}</b><div class="row sp it"><span class="mu">Барлығы</span><b>${fmt(tot)}</b></div>`+
