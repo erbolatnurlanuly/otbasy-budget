@@ -117,7 +117,8 @@
   }
 
   function data(M) {
-    const exp = S.exp.filter(x => inM(x.t, M)), inf = S.inf.filter(x => inM(x.t, M));
+    const who = x => !S.rp || x.by === S.rp;   // жеке көрініс: тек сол адам енгізген жазбалар
+    const exp = S.exp.filter(x => inM(x.t, M) && who(x)), inf = S.inf.filter(x => inM(x.t, M) && who(x));
     const byCat = CATS.map((c, i) => sum(exp.filter(x => x.cat === i), x => x.amt || 0));
     return { exp, inf, byCat, out: sum(exp, x => x.amt || 0), inn: sum(inf, x => x.amt || 0) };
   }
@@ -125,8 +126,10 @@
   window.REPORT = function () {
     const mode = S.rmode || "m";
     const modePills = `<div class="pills" style="margin-bottom:10px"><button class="${mode === "m" ? "" : "g"}" onclick="S.rmode='m';render()">Ай</button><button class="${mode === "y" ? "" : "g"}" onclick="S.rmode='y';render()">Жыл</button></div>`;
-    if (mode === "y" && window.YEAR) return modePills + YEAR();
-    return modePills + REPORT_MONTH();
+    const people = window.MEMBER_LIST ? MEMBER_LIST() : [];
+    const personPills = people.length > 1 ? `<div class="pills" style="margin-bottom:10px"><button class="${S.rp ? "g" : ""}" onclick="S.rp=null;render()">Барлығы</button>${people.map(p => `<button class="${S.rp === p.id ? "" : "g"}" onclick="S.rp='${p.id}';render()">${esc(p.name)}</button>`).join("")}</div>` : "";
+    if (mode === "y" && window.YEAR) return modePills + personPills + YEAR();
+    return modePills + personPills + REPORT_MONTH();
   };
   function REPORT_MONTH() {
     const off = S.rm || 0, M = monthOf(off), P = monthOf(off - 1), cur = data(M), prev = data(P);
@@ -189,7 +192,7 @@
         ${topDay ? `<div class="row sp it"><span>Ең көп жұмсалған күн</span><b>${String(topDay[0]).padStart(2, "0")}.${String(M.m + 1).padStart(2, "0")} · ${fmt(topDay[1])}</b></div>` : ""}
       </div>
 
-      ${whereCard(cur, off)}
+      ${S.rp ? `<div class="card mu" style="font-size:13px">👤 Жеке көрініс: тек <b style="color:var(--tx)">${esc(MEMBER_NAME(S.rp))}</b> енгізген шығын мен кіріс. Отбасылық бөлініс пен деңгей «Барлығы» көрінісінде.</div>` : whereCard(cur, off)}
 
       ${incomeCard(cur.inf, prev.inf)}
 

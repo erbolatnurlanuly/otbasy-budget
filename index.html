@@ -9,23 +9,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Бюджет">
-<meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf6f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14100f" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
-<link rel="stylesheet" href="app.css?v=15">
+<link rel="stylesheet" href="app.css?v=16">
 <style>
 html,body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 body{-webkit-text-size-adjust:100%}
 button:active{transform:scale(.97)}
 button:disabled{opacity:.5}
 .auth{max-width:420px;margin:8vh auto 0}
-.logo{width:72px;height:72px;margin:0 auto;border-radius:18px;background:linear-gradient(150deg,#2a8c6b,#17614a);color:#fff;font-size:42px;font-weight:800;display:grid;place-items:center;box-shadow:0 6px 20px rgba(31,122,90,.3)}
+.logo{width:72px;height:72px;margin:0 auto;border-radius:18px;background:radial-gradient(120% 90% at 100% 0%,#c0303d,#8f1527 55%,#5e0d1a);color:#fff;font-size:42px;font-weight:800;display:grid;place-items:center;box-shadow:0 8px 24px rgba(110,15,30,.3);color:#f3d98b}
 .seg{display:flex;background:var(--bg);border-radius:10px;padding:3px}
 .seg button{flex:1;background:transparent;color:var(--mu);padding:8px}
 .seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#1d2b24;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:9}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:#2b1b18;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center;z-index:9}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #qa{position:fixed;inset:0;z-index:20}
 .qa-bg{position:absolute;inset:0;background:rgba(0,0,0,.35);animation:qaf .2s}
@@ -40,15 +40,16 @@ button:disabled{opacity:.5}
 <main id="app"><p class="mu" style="text-align:center;margin-top:40vh">Жүктелуде…</p></main>
 <nav id="nav" style="display:none"></nav>
 <script src="supabase.js"></script>
-<script src="config.js?v=15"></script>
-<script src="app.js?v=15"></script>
-<script src="taxonomy.js?v=15"></script>
-<script src="report.js?v=15"></script>
-<script src="capital.js?v=15"></script>
-<script src="tools.js?v=15"></script>
-<script src="quickadd.js?v=15"></script>
-<script src="kaspi.js?v=15"></script>
-<script src="shim.js?v=15"></script>
+<script src="config.js?v=16"></script>
+<script src="app.js?v=16"></script>
+<script src="taxonomy.js?v=16"></script>
+<script src="report.js?v=16"></script>
+<script src="capital.js?v=16"></script>
+<script src="accounts.js?v=16"></script>
+<script src="tools.js?v=16"></script>
+<script src="quickadd.js?v=16"></script>
+<script src="kaspi.js?v=16"></script>
+<script src="shim.js?v=16"></script>
 <script>
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>

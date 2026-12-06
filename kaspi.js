@@ -118,6 +118,7 @@
     const from = rows.length ? dstr(Math.min(...rows.map(r => r.t))) : "", to = rows.length ? dstr(Math.max(...rows.map(r => r.t))) : "";
     sheet(`<div class="row sp"><b>📄 Kaspi выпискасы</b><button class="x" onclick="KASPI.close()">✕</button></div>
       <div class="mu">${from} – ${to} · ${rows.length} операция</div>
+      ${window.ACC_LIST && ACC_LIST().length ? `<select id="ks_acc" style="margin-top:8px" onchange="KASPI.acc=this.value">${ACC_LIST().map(x => `<option value="${x.id}" ${KASPI.acc === x.id ? "selected" : ""}>💳 ${esc(ACC_NAME(x.id))}</option>`).join("")}<option value="" ${KASPI.acc ? "" : "selected"}>💳 Карта таңдалмаған</option></select>` : ""}
       <div class="row sp it"><span>Таңдалды: ${on.length}</span><span><b>${money(outSum)}</b> шығын${inSum ? ` · <b class="pos">+${money(inSum)}</b>` : ""}</span></div>
       <div class="row" style="gap:6px;margin:6px 0"><button class="g" style="flex:1;font-size:13px" onclick="KASPI.all(true)">Бәрін белгілеу</button><button class="g" style="flex:1;font-size:13px" onclick="KASPI.all(false)">Бәрін алу</button></div>
       <div>${rows.map((r, i) => `<div class="it" style="opacity:${r.on ? 1 : .55}">
@@ -158,6 +159,7 @@
       const parsed = parse(lines);
       if (!parsed.length) return failView("Бұл файлдан операциялар табылмады.");
       rows = prepare(parsed).sort((a, b) => b.t - a.t);
+      if (KASPI.acc === undefined && window.ACC_LIST) { const k = ACC_LIST().find(x => x.bank === "kaspi" && x.owner === FDB.uid) || ACC_LIST().find(x => x.bank === "kaspi"); KASPI.acc = k ? k.id : "" }
       renderList();
     },
     tog(i, v) { rows[i].on = v; renderList() },
@@ -176,9 +178,10 @@
       if (!on.length) return;
       const ops = [], learn = {};
       for (const r of on) {
-        if (r.target === "inflow") ops.push(FDB.collection("inflow").doc(r.id).set({ amt: r.amt, note: r.note, t: r.t, src: "kaspi" }));
+        const acc = KASPI.acc || null;
+        if (r.target === "inflow") ops.push(FDB.collection("inflow").doc(r.id).set(Object.assign({ amt: r.amt, note: r.note, t: r.t, src: "kaspi" }, acc ? { acc } : {})));
         else {
-          const rec = { cat: r.cat, amt: r.amt, note: r.note, t: r.t, src: "kaspi" }; if (r.sub && !r.catChanged) rec.sub = r.sub;
+          const rec = { cat: r.cat, amt: r.amt, note: r.note, t: r.t, src: "kaspi" }; if (acc) rec.acc = acc; if (r.sub && !r.catChanged) rec.sub = r.sub;
           ops.push(FDB.collection("expenses").doc(r.id).set(rec));
           // Тек нақты санат болса ғана есте сақтаймыз (белгісіз дүкен «Басқа» болып жатталып қалмасын)
           if (r.kind === "buy" && r.det && window.QA_MKEY && (r.catChanged || r.cat !== 8)) { const k = QA_MKEY(r.det); if (k) learn[k] = { n: r.det, cat: r.cat, sub: (!r.catChanged && r.sub) || null, k } }

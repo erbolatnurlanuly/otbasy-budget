@@ -77,6 +77,7 @@
         <div class="mu" style="margin:10px 0 6px">Санат ${g.learned ? "· <span class='pos'>бұрынғыдай</span>" : "· ұсыныс"}</div>
         <div class="chips">${cats.map((c, i) => `<button class="chip ${i === g.cat ? "on" : ""}" data-i="${i}" onclick="QA.pick(${i})">${c[0]}<br><small>${esc(c[1])}</small></button>`).join("")}</div>
         <select id="qa_sub" style="margin-top:8px">${subOptions(g.cat, g.sub)}</select>
+        ${window.ACC_LIST && ACC_LIST().length ? `<select id="qa_acc" style="margin-top:8px">${ACC_LIST().map(x => `<option value="${x.id}" ${ACC_DEFAULT() === x.id ? "selected" : ""}>💳 ${esc(ACC_NAME(x.id))}</option>`).join("")}<option value="">💳 Карта таңдалмаған</option></select>` : ""}
         <input id="qa_c" placeholder="💬 Пікір (міндетті емес)">
         <div class="row" style="margin-top:10px"><button class="g" style="flex:1" onclick="QA.cancel()">Бас тарту</button><button style="flex:2" onclick="QA.save()">Сақтау</button></div>
       </div>`;
@@ -113,6 +114,7 @@
       const sub = (document.getElementById("qa_sub") || {}).value || "";
       const rec = { cat, amt, note: m, t: Date.now(), src: "applepay" };
       if (sub) rec.sub = sub;
+      const acc = (document.getElementById("qa_acc") || {}).value || ""; if (acc) { rec.acc = acc; window.ACC_REMEMBER && ACC_REMEMBER(acc) }
       if (cm) rec.cm = cm;
       close();
       try {

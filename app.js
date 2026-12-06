@@ -20,7 +20,7 @@ const thisM=t=>{const a=new Date(t),b=new Date();return a.getMonth()===b.getMont
 function sub(path,key){db.collection(path).onSnapshot(s=>{S[key]=s.docs.map(d=>({id:d.id,...d.data()}));if(key==="cats")rebuildCats();render()},()=>{})}
 async function init(){
   db=window.FDB;uid=db.uid;
-  sub("debts","debts");sub("methods","met");sub("mset","mset");sub("shop","shop");sub("notes","notes");sub("msec","msec");sub("cats","cats");sub("inflow","inf");sub("fundlog","log");sub("expenses","exp");sub("limits","lim");sub("deposits","dep");S.goals=[];S.settings=[];sub("goals","goals");sub("settings","settings");sub("data/users/"+uid,"mine");
+  sub("debts","debts");sub("methods","met");sub("mset","mset");sub("shop","shop");sub("notes","notes");sub("msec","msec");sub("cats","cats");sub("inflow","inf");sub("fundlog","log");sub("expenses","exp");sub("limits","lim");sub("deposits","dep");S.goals=[];S.settings=[];sub("goals","goals");S.accs=[];sub("accounts","accs");sub("settings","settings");sub("data/users/"+uid,"mine");
   db.collection("income").onSnapshot(s=>{S.income=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.day-b.day);INCOME=S.income.map(x=>[x.day,x.amt,x.name]);render()},()=>{});
   db.collection("bills").onSnapshot(s=>{S.bills=s.docs.map(d=>({id:d.id,...d.data()}));BILLS=S.bills.map(x=>[x.name,x.amt]);render()},()=>{});
   db.collection("fund").doc("main").onSnapshot(d=>{if(d.exists)S.budget=d.data().budget||30000;render()},()=>{});
@@ -47,7 +47,7 @@ function home(){
   const inc=INCOME.reduce((s,x)=>s+x[1],0),bill=BILLS.reduce((s,x)=>s+x[1],0),owe=myOwe();
   const up=nextIncome().map(x=>`<div class="row sp it"><span>${x.dt.getDate()}.${String(x.dt.getMonth()+1).padStart(2,"0")} · ${x.n}</span><b class="pos">+${fmt(x.a)}</b></div>`).join("");
   const mon=S.debts.filter(d=>d.months&&d.pm<d.months).reduce((s,d)=>s+mp(d),0);
-  return `<h1>Отбасылық бюджет</h1>
+  return `${window.HOMEHEAD?HOMEHEAD():"<h1>Отбасылық бюджет</h1>"}
   <div class="card"><div class="mu">Ай сайынғы табыс</div><div class="big">${fmt(inc)}</div>
   <div class="row sp it"><span>Міндетті шығын</span><b>${fmt(bill)}</b></div>
   <div class="row sp it"><span>Несие/бөліп төлеу (айына)</span><b>${fmt(mon)}</b></div>
@@ -71,6 +71,7 @@ function editBox(x){const k=x.k,id=x.id;
     ${x.icat&&ISUBS(x.icat).length?`<select style="margin-top:8px" onchange="upd('inflow','${id}','isub',this.value||null)"><option value="">— Түрі —</option>${ISUBS(x.icat).map(g=>`<option ${x.isub===g.n?"selected":""}>${esc(g.n)}</option>`).join("")}</select>`:""}`:""}
   ${k==="expenses"&&SUBS(x.cat).length?`<select style="margin-top:8px" onchange="setExpSub('${id}',this.value)"><option value="">— Түрі таңдалмаған —</option>${SUBS(x.cat).map(g=>`<option value="${esc(g.n)}" ${x.sub===g.n?"selected":""}>${esc(g.n)}</option>`).join("")}</select>`:""}
   ${k==="expenses"&&x.sub&&(SUBS(x.cat).find(g=>g.n===x.sub)||{items:[]}).items.length?`<select style="margin-top:8px" onchange="upd('expenses','${id}','item',this.value||null)"><option value="">— Нақты зат —</option>${SUBS(x.cat).find(g=>g.n===x.sub).items.map(it=>`<option ${x.item===it?"selected":""}>${esc(it)}</option>`).join("")}</select>`:""}
+  ${window.ACC_SELECT?ACC_SELECT(k,id,x.acc):""}
   <div class="row" style="margin-top:8px"><input id="ed" type="date" value="${dstr(x.t)}" onchange="setWhen('${k}','${id}')"><input id="et" type="time" value="${hm(x.t)}" onchange="setWhen('${k}','${id}')"></div>
   <textarea style="min-height:70px;margin-top:8px" placeholder="💬 Пікір" onchange="upd('${k}','${id}','cm',this.value)">${esc(x.cm||"")}</textarea>
   <button class="g" style="margin-top:8px;width:100%" onclick="S.edit=null;render()">Дайын</button></div>`}
@@ -81,13 +82,13 @@ function exp(){
   <div class="row sp it"><span>Кіріс</span><b class="pos">+${fmt(inc)}</b></div><div class="row sp it"><span>Шығын</span><b>${fmt(tot)}</b></div><div class="row sp it"><span>Айырма</span><b class="${inc-tot<0?"neg":"pos"}">${fmt(inc-tot)}</b></div></div>
   <div class="card"><div class="pills" style="margin-bottom:8px"><button class="${out?"":"g"}" onclick="setMode('out')">Шығын</button><button class="${out?"g":""}" onclick="setMode('in')">Кіріс</button></div>
   ${out?`<div class="chips">${CATS.map((c,i)=>`<button class="chip ${S.cat===i?"on":""}" onclick="pickCat(${i})">${c[0]}<br><small>${esc(c[1])}</small></button>`).join("")}</div>${subPicker()}`:incPicker()}
-  <div class="row"><input id="ea" type="number" inputmode="numeric" placeholder="Сома" value="${esc(S.ea||"")}" oninput="S.ea=this.value"><input id="en" placeholder="${out?"Пікір":"Қайдан түсті"}" value="${esc(S.en||"")}" oninput="S.en=this.value"></div>
+  ${window.ACC_PICKER?ACC_PICKER():""}<div class="row"><input id="ea" type="number" inputmode="numeric" placeholder="Сома" value="${esc(S.ea||"")}" oninput="S.ea=this.value"><input id="en" placeholder="${out?"Пікір":"Қайдан түсті"}" value="${esc(S.en||"")}" oninput="S.en=this.value"></div>
   <div class="row" style="margin-top:8px"><input id="ad" type="date" value="${S.ad||today()}" onchange="S.ad=this.value"><input id="at" type="time" value="${S.at||hm(Date.now())}" onchange="S.at=this.value"></div>
   <div class="pills" style="margin:8px 0 0">${[[0,"Бүгін"],[1,"Кеше"],[2,"2 күн бұрын"],[7,"Апта бұрын"]].map(([n,l])=>`<button class="g" onclick="setAd(${n})">${l}</button>`).join("")}</div>
   <button style="margin-top:8px;width:100%" onclick="addExp()">${out?"Шығын қосу":"Кіріс қосу"}</button></div>
   <div class="card">`+(all.length?all.map(x=>{const o=x.k==="expenses",open=S.edit&&S.edit.k===x.k&&S.edit.id===x.id;
     const ic=!o&&window.ICAT?ICAT(x.icat):null;
-    return `<div class="row sp it" style="cursor:pointer" onclick="editRow('${x.k}','${x.id}')"><span style="min-width:0">${o?cat(x.cat)[0]:(ic?ic.e:"💰")} ${esc(x.note||(o?(x.item||x.sub||cat(x.cat)[1]):(x.iitem||x.isub||(ic?ic.n:"Кіріс"))))}<div class="mu">${fdm(x.t)}${o&&x.sub?" · "+esc(x.sub)+(x.item&&x.note?" · "+esc(x.item):""):""}${!o&&ic?" · "+esc(ic.n)+(x.isub?" · "+esc(x.isub):""):""}${x.cm?" · 💬 "+esc(x.cm.slice(0,40)):""}</div></span><span class="${o?"":"pos"}" style="white-space:nowrap">${o?"":"+"}${fmt(x.amt)} <button class="x" onclick="event.stopPropagation();del('${x.k}','${x.id}')">✕</button></span></div>${open?editBox(x):""}`}).join(""):'<span class="mu">Бұл кезеңде жазба жоқ. Жоғарыдан қосыңыз.</span>')+`</div>`;
+    return `<div class="row sp it" style="cursor:pointer" onclick="editRow('${x.k}','${x.id}')"><span style="min-width:0">${o?cat(x.cat)[0]:(ic?ic.e:"💰")} ${esc(x.note||(o?(x.item||x.sub||cat(x.cat)[1]):(x.iitem||x.isub||(ic?ic.n:"Кіріс"))))}<div class="mu">${fdm(x.t)}${o&&x.sub?" · "+esc(x.sub)+(x.item&&x.note?" · "+esc(x.item):""):""}${!o&&ic?" · "+esc(ic.n)+(x.isub?" · "+esc(x.isub):""):""}${x.acc&&window.ACC_NAME?" · 💳 "+esc(ACC_NAME(x.acc)):""}${x.cm?" · 💬 "+esc(x.cm.slice(0,40)):""} ${window.WHO?WHO(x.by):""}</div></span><span class="${o?"":"pos"}" style="white-space:nowrap">${o?"":"+"}${fmt(x.amt)} <button class="x" onclick="event.stopPropagation();del('${x.k}','${x.id}')">✕</button></span></div>${open?editBox(x):""}`}).join(""):'<span class="mu">Бұл кезеңде жазба жоқ. Жоғарыдан қосыңыз.</span>')+`</div>`;
 }
 /* Түрін таңдау: санат → түрі (мыс. Сүт өнімдері) → нақты зат (мыс. сүт) — бәрі міндетті емес */
 function subPicker(){const g=SUBS(S.cat);if(!g.length)return"";const cur=g.find(x=>x.n===S.sg);
@@ -298,7 +299,7 @@ function addGift(){const ev=txt("ge"),date=$("#gd").value;if(!ev||!date)return;c
 function gotG(id,c){const g=S.mine.find(x=>x.id===id);if(!g)return;w(gcol().doc(id).update({got:c?String(gnext(g).getFullYear()):null}))}
 function me(){
   const pm=S.mine.filter(x=>!x.kind),tot=pm.reduce((s,x)=>s+(x.amt||0),0);
-  return `<h1>🔒 Жеке бөлім</h1>`+accountCard()+`<p class="mu">Төмендегі жазбалар мен сыйлықтар тек саған көрінеді.</p>`+gifts()+`<h1 style="margin-top:20px">📝 Жеке жазбалар</h1>
+  return `<h1>🔒 Жеке бөлім</h1>`+accountCard()+(window.PHOTO_CARD?PHOTO_CARD():"")+`<p class="mu">Төмендегі жазбалар мен сыйлықтар тек саған көрінеді.</p>`+gifts()+`<h1 style="margin-top:20px">📝 Жеке жазбалар</h1>
   <div class="card"><div class="row"><input id="mn" placeholder="Жазба"><input id="ma" type="number" inputmode="numeric" placeholder="Сома"></div>
   <button style="margin-top:8px;width:100%" onclick="addMine()">Қосу</button></div>
   <div class="card"><div class="row sp"><b>Барлығы</b><b>${fmt(tot)}</b></div>`+pm.map(x=>`<div class="row sp it"><span>${esc(x.note||"")}</span><span>${fmt(x.amt||0)} <button class="x" onclick="del2('${x.id}')">✕</button></span></div>`).join("")+`</div>`;
@@ -358,10 +359,29 @@ function prio(m,inc){
   return `<div class="card"><b>${esc(m.name)}</b>${g}<div class="row sp it"><b>Табыс − барлық шығын</b><b class="${fr<0?"neg":"pos"}">${fmt(fr)}</b></div></div>`;
 }
 function setV(id,k,v){const cur=Object.assign({},((S.mset.find(x=>x.id===id)||{}).vals)||{});if(v==="")delete cur[k];else cur[k]=Number(v)||0;w(db.collection("mset").doc(id).set({vals:cur}))}
+/* Жіңішке сызықты иконкалар (24×24) */
+const ICON={
+  home:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>',
+  wallet:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18"/><path d="M16 15h2"/><path d="M7 6V5a2 2 0 0 1 2-2h8"/></svg>',
+  list:'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>',
+  card:'<svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19"/><path d="M6 15h4"/></svg>',
+  more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>',
+  capital:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  method:'<svg viewBox="0 0 24 24"><path d="M4 20 20 4"/><path d="M4 4h6v6H4zM14 14h6v6h-6z"/></svg>',
+  note:'<svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v4h4M8 12h8M8 16h6"/></svg>',
+  lock:'<svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>'
+};
+const NAV=[["home","home","Басты"],["bud","wallet","Бюджет"],["shop","list","Тізім"],["debt","card","Қарыз"],["more","more","Тағы"]];
+function more(){
+  const T=[["inv","capital","Капитал","Активтер, қор, мақсаттар"],["met","method","Методика","Калькулятор, бөлу әдістері"],["note","note","Өзгерту","Тілектер тізімі"],["me","lock","Жеке","Аккаунт, отбасы, көшірме"]];
+  return `<h1>Тағы</h1><div class="tiles">${T.map(([k,ic,n,d])=>`<button class="tile" onclick="go('${k}')">${ICON[ic]}<span>${n}<br><small>${d}</small></span></button>`).join("")}</div>`;
+}
+
 function render(){
   if(!db)return;const a=document.activeElement;if(a&&(a.tagName==="INPUT"||a.tagName==="SELECT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox")return;
-  $("#nav").innerHTML=TABS.map(t=>`<button class="${S.tab===t[0]?"on":""}" onclick="go('${t[0]}')"><div style="font-size:19px">${t[1]}</div>${t[2]}</button>`).join("");
-  $("#app").innerHTML={home,bud,debt,inv,met,shop,note,me}[S.tab]();
+  const navOn=NAV.some(n=>n[0]===S.tab)?S.tab:"more";
+  $("#nav").innerHTML=NAV.map(([k,ic,n])=>`<button class="${navOn===k?"on":""}" onclick="go('${k}')">${ICON[ic]}${n}</button>`).join("");
+  $("#app").innerHTML={home,bud,debt,inv,met,shop,note,me,more}[S.tab]();
 }
 const go=t=>{S.tab=t;S.sec=null;S.incOpen=null;if(document.activeElement)document.activeElement.blur();render()};
 const w=p=>p.then(()=>{if(document.activeElement)document.activeElement.blur();render()}).catch(e=>alert("Жазу мүмкін болмады: "+(e&&e.message||e)));
@@ -398,8 +418,8 @@ const planDel=id=>planSave(curPlan().filter(p=>p.id!==id));
 function addInc(){const n=txt("in"),a=num("ia"),d=num("id");if(!n||a<=0||d<1||d>31)return;w(db.collection("income").doc(nid()).set({name:n,amt:a,day:d}))}
 function addBill(){const n=txt("bn"),a=num("ba");if(!n||a<=0)return;w(db.collection("bills").doc(nid()).set({name:n,amt:a}))}
 function addExp(){const a=num("ea");if(a<=0)return;const t=stamp(),note=txt("en");S.at=null;S.ea="";S.en="";
-  if(S.mode==="in"){const r={amt:a,note,t};if(S.icat)r.icat=S.icat;if(S.isub)r.isub=S.isub;if(S.iitem)r.iitem=S.iitem;S.iitem=null;return w(db.collection("inflow").doc(nid()).set(r))}
-  const r={cat:S.cat,amt:a,note,t};if(S.sg)r.sub=S.sg;if(S.si)r.item=S.si;S.si=null;
+  if(S.mode==="in"){const r={amt:a,note,t};if(S.acc)r.acc=S.acc;if(S.icat)r.icat=S.icat;if(S.isub)r.isub=S.isub;if(S.iitem)r.iitem=S.iitem;S.iitem=null;return w(db.collection("inflow").doc(nid()).set(r))}
+  const r={cat:S.cat,amt:a,note,t};if(S.acc)r.acc=S.acc;if(S.sg)r.sub=S.sg;if(S.si)r.item=S.si;S.si=null;
   w(db.collection("expenses").doc(nid()).set(r))}
 function setLim(i){const v=num("l"+i);if(v>0)w(db.collection("limits").doc("c"+i).set({amt:v}))}
 function addDebt(){const t=$("#dty").value,n=txt("dn"),a=num("dt");if(!n||a<=0)return;const o={name:n,total:a,paid:0,type:t,note:txt("dc"),taken:txt("dd1"),due:txt("dd2")};
