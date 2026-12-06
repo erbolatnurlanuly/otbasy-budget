@@ -70,7 +70,8 @@
         <div class="row sp"><span class="bn">${esc(a.name || b.n)}</span><span class="chipi"></span></div>
         <div><div class="bv">${fmt(v)}</div><div class="bo">${a.owner && window.MEMBER_NAME ? esc(MEMBER_NAME(a.owner)) : ""}</div></div></div>`;
     }).join("")}<div class="bcard add" onclick="ACC_OPEN('new')">＋ Карта қосу</div></div>`;
-    return hero + cards + (S.accOpen ? accSheet() : "");
+    const empty = `<button class="g" style="width:100%;margin:-2px 0 14px;padding:14px;border-radius:18px" onclick="ACC_OPEN('new')">💳 ＋ Карта қосу <span style="font-weight:400;opacity:.8">— Kaspi, Halyk… қалдығын көру үшін</span></button>`;
+    return hero + (list.length ? cards : empty) + (S.accOpen ? accSheet() : "");
   };
 
   /* Карта қосу / өзгерту терезесі */
