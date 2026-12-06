@@ -439,7 +439,7 @@ function addDep(){const b=txt("vb"),a=num("va"),r=num("vr");if(!b||a<=0)return;w
 function addShop(){const raw=txt("sn");if(!raw)return;const pq=parseQty(raw),n=pq.n,q=num("sq")||pq.q||1,p=num("sp")||prices()[skey(n)]||0;
   const r=db.collection("shop").doc(nid()).set({name:n,qty:q,price:p,cat:($("#sc").value!==""?Number($("#sc").value):guessCat(n)),done:false,day:today(),t:Date.now()});$("#sn").value="";$("#sq").value="";const e=$("#sp");e.value="";delete e.dataset.u;w(r)}
 function tog(id,v){const s=S.shop.find(x=>x.id===id);if(!s)return;const u={done:v};
-  if(v){u.day=today();u.t=Date.now();if(!s.price){const p=prices()[skey(s.name)];if(p)u.price=p}if(s.cat==null)u.cat=catOf(s)}
+  if(v){u.day=today();u.t=Date.now();if(window.CUR_STORE&&CUR_STORE())u.store=CUR_STORE();if(!s.price){const p=prices()[skey(s.name)]||(window.EST_PRICE&&(EST_PRICE(s.name)||{}).p)||0;if(p)u.price=p}if(s.cat==null)u.cat=catOf(s)}
   w(Promise.all([db.collection("shop").doc(id).update(u),syncExp({...s,...u})]))}
 function setBudget(){const v=num("bg");if(v>0)w(db.collection("fund").doc("main").set({budget:v}))}
 function addLog(){const n=txt("fn"),a=num("fa");if(!n||a<=0)return;w(db.collection("fundlog").doc(nid()).set({note:n,amt:a,t:Date.now()}))}

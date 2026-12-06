@@ -50,17 +50,19 @@ window.CATALOG = {
 
   window.STORE = function () {
     const view = S.sv || "store", b = basket(), pm = prices();
-    const total = b.reduce((a, s) => a + qn(s) * (s.price || pm[skey(s.name)] || 0), 0);
-    const seg = `<div class="seg"><button class="${view === "store" ? "on" : ""}" onclick="S.sv='store';render()">Дүкен</button><button class="${view === "cart" ? "on" : ""}" onclick="S.sv='cart';render()">Себет${b.length ? " · " + b.length : ""}</button><button class="${view === "hist" ? "on" : ""}" onclick="S.sv='hist';render()">Тарих</button></div>`;
-    return `<h1>Дүкен</h1>` + seg + (view === "cart" ? cart(b, pm, total) : view === "hist" ? hist(pm) : store(pm, b.length, total));
+    const est = s => s.price || (window.EST_PRICE && (EST_PRICE(s.name) || {}).p) || pm[skey(s.name)] || 0;
+    const total = b.reduce((a, s) => a + qn(s) * est(s), 0);
+    const seg = `<div class="seg"><button class="${view === "store" ? "on" : ""}" onclick="S.sv='store';render()">Дүкен</button><button class="${view === "cart" ? "on" : ""}" onclick="S.sv='cart';render()">Себет${b.length ? " · " + b.length : ""}</button><button class="${view === "price" ? "on" : ""}" onclick="S.sv='price';render()">Баға</button><button class="${view === "hist" ? "on" : ""}" onclick="S.sv='hist';render()">Тарих</button></div>`;
+    return `<h1>Дүкен</h1>` + seg + (view === "cart" ? cart(b, pm, total) : view === "hist" ? hist(pm) : view === "price" && window.PRICES_VIEW ? PRICES_VIEW() : store(pm, b.length, total));
   };
 
   function store(pm, count, total) {
     const dept = S.dept || "all";
     const depts = dept === "all" ? DEPTS : DEPTS.filter(d => d[0] === dept);
-    const tile = (e, n) => { const inb = inBasket(n), p = pm[skey(n)];
+    const tile = (e, n) => { const inb = inBasket(n), own = window.OWN_PRICE && OWN_PRICE(n, CUR_STORE()), off = !own && window.OFF_PRICE && OFF_PRICE(n);
+      const p = own ? own.p : null, pt = own ? fmt(own.p) : off ? `≈${fmt(off.price)}/${off.unit}` : "";
       return `<button class="ptile${inb ? " in" : ""}" data-n="${esc(key(n))}" onclick="STORE_ADD(this.dataset.name)" data-name="${esc(n)}">
-        ${inb ? `<span class="pq">${qn(inb)}</span>` : ""}<span class="pe">${e}</span><span class="pn">${esc(n)}</span>${p ? `<span class="pp">${fmt(p)}</span>` : ""}</button>` };
+        ${inb ? `<span class="pq">${qn(inb)}</span>` : ""}<span class="pe">${e}</span><span class="pn">${esc(n)}</span>${pt ? `<span class="pp">${pt}</span>` : ""}</button>` };
     if (S.sq) setTimeout(() => STORE_FILTER(S.sq), 0);
     return `<input id="ssearch" value="${esc(S.sq || "")}" placeholder="🔍 Іздеу: сүт, нан, сабын…" oninput="S.sq=this.value;STORE_FILTER(this.value)" style="margin-bottom:10px">
       <div class="pills" style="margin-bottom:12px"><button class="${dept === "all" ? "" : "g"}" onclick="S.dept='all';render()">Барлығы</button>${DEPTS.map(([k, e, n]) => `<button class="${dept === k ? "" : "g"}" onclick="S.dept='${k}';render()">${e} ${n}</button>`).join("")}</div>
@@ -74,12 +76,12 @@ window.CATALOG = {
     const groups = {};
     b.forEach(s => (groups[deptOf(s)] = groups[deptOf(s)] || []).push(s));
     const order = DEPTS.map(d => d[0]).filter(d => groups[d]);
-    return `<div class="card"><div class="row sp"><b>Алу керек: ${b.length}</b><b>~${fmt(total)}</b></div><div class="mu" style="font-size:12px;margin-top:2px">Дүкенде бөлімдер бойынша жүріп, алғаныңды белгіле — шығынға өзі жазылады.</div></div>` +
+    return (window.STORE_PICKER ? STORE_PICKER() : "") + `<div class="card"><div class="row sp"><b>Алу керек: ${b.length}</b><b>~${fmt(total)}</b></div><div class="mu" style="font-size:12px;margin-top:2px">Дүкенде бөлімдер бойынша жүріп, алғаныңды белгіле — шығынға өзі жазылады.</div></div>` +
       order.map(d => { const [, e, n] = deptName(d);
         return `<div class="card"><div class="mu" style="font-weight:650">${e} ${n}</div>${groups[d].map(s => {
-          const p = s.price || pm[skey(s.name)] || 0;
+          const e2 = !s.price && window.EST_PRICE ? EST_PRICE(s.name) : null, p = s.price || (e2 && e2.p) || pm[skey(s.name)] || 0;
           return `<div class="row it" style="gap:10px"><input type="checkbox" style="width:24px;height:24px;flex:none" onchange="tog('${s.id}',this.checked)">
-            <span style="font-size:24px;flex:none">${emojiOf(s)}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(s.name)}${p ? `<div class="mu" style="font-size:12px">${qn(s)} × ${fmt(p)}</div>` : ""}</span>
+            <span style="font-size:24px;flex:none">${emojiOf(s)}</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(s.name)}${p ? `<div class="mu" style="font-size:12px">${qn(s)} × ${fmt(p)}${e2 && e2.src === "off" ? ` <span title="Ресми орташа баға">≈ орт./${e2.unit}</span>` : ""}</div>` : ""}</span>
             <span class="stepper"><button onclick="STORE_QTY('${s.id}',-1)">−</button><b>${qn(s)}</b><button onclick="STORE_QTY('${s.id}',1)">+</button></span>
             <input type="number" inputmode="numeric" value="${s.price || ""}" placeholder="${p ? p : "₸"}" style="width:62px;flex:none;padding:7px 6px;text-align:right;font-size:13px" onchange="setPrice('${s.id}',this.value)"></div>`;
         }).join("")}</div>` }).join("");
@@ -91,7 +93,7 @@ window.CATALOG = {
     const keys = Object.keys(days).sort().reverse();
     if (!keys.length) return `<div class="card mu">Әзірге ештеңе алынбаған.</div>`;
     return keys.map(d => { const l = days[d], tot = l.reduce((a, s) => a + qn(s) * (s.price || 0), 0), p = d.split("-");
-      return `<div class="card"><div class="row sp"><b>${p[2]}.${p[1]}.${p[0]}${d === today() ? " · бүгін" : ""}</b><b>${fmt(tot)}</b></div>${l.map(s => `<div class="row sp it"><span>${emojiOf(s)} ${esc(s.name)} <span class="mu">×${qn(s)}</span></span><span>${s.price ? fmt(qn(s) * s.price) : ""} <button class="x" onclick="tog('${s.id}',false)" title="Себетке қайтару">↩</button></span></div>`).join("")}</div>` }).join("");
+      return `<div class="card"><div class="row sp"><b>${p[2]}.${p[1]}.${p[0]}${d === today() ? " · бүгін" : ""}</b><b>${fmt(tot)}</b></div>${l.map(s => `<div class="row sp it"><span>${emojiOf(s)} ${esc(s.name)} <span class="mu">×${qn(s)}${s.store ? " · " + esc(s.store) : ""}</span></span><span>${s.price ? fmt(qn(s) * s.price) : ""} <button class="x" onclick="tog('${s.id}',false)" title="Себетке қайтару">↩</button></span></div>`).join("")}</div>` }).join("");
   }
 
   // Іздеу: бетті қайта салмай, тауарларды жасырып/көрсетеміз (пернетақта жабылмауы үшін)
@@ -110,7 +112,7 @@ window.CATALOG = {
     const ex = inBasket(n);
     if (ex) return w(db.collection("shop").doc(ex.id).update({ qty: qn(ex) + 1 }));
     const f = CAT_FIND(n), pm = prices();
-    const o = { name: f ? f.n : n, e: f ? f.e : "🛍", dept: f ? f.dept : "other", qty: 1, price: pm[skey(n)] || 0, cat: guessCat(n), done: false, day: today(), t: Date.now() };
+    const o = { name: f ? f.n : n, e: f ? f.e : "🛍", dept: f ? f.dept : "other", qty: 1, price: (window.OWN_PRICE && (OWN_PRICE(n, CUR_STORE()) || {}).p) || pm[skey(n)] || 0, cat: guessCat(n), done: false, day: today(), t: Date.now() };
     if (!f) S.sq = "";
     if (navigator.vibrate) navigator.vibrate(8);
     w(db.collection("shop").doc(nid()).set(o));
